@@ -1,0 +1,23 @@
+{
+  "name": "orgflow-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@orgflow/shared && npm run build --workspace=@orgflow/api && npm run build --workspace=@orgflow/web",
+    "dev:api": "npm run build --workspace=@orgflow/shared && npm run dev --workspace=@orgflow/api",
+    "dev:web": "npm run build --workspace=@orgflow/shared && npm run dev --workspace=@orgflow/web",
+    "test": "npm run test --workspace=@orgflow/api",
+    "test:cov": "npm run test:cov --workspace=@orgflow/api",
+    "prisma:generate": "npm run prisma:generate --workspace=@orgflow/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@orgflow/api",
+    "prisma:seed": "npm run prisma:seed --workspace=@orgflow/api",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

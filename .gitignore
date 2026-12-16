@@ -1,0 +1,14 @@
+node_modules
+.next
+dist
+build
+coverage
+*.tsbuildinfo
+.git-sha1-backup/
+.env
+.env.*
+!.env.example
+.env.local
+*.log
+.DS_Store
+apps/api/prisma/dev.db
