@@ -9,6 +9,7 @@ const ROLE_CODE = SYSTEM_ROLE_CODES.DEVELOPER;
 async function provisionDeveloper() {
   const email = process.env.DEVELOPER_ACCOUNT_EMAIL?.trim().toLowerCase();
   const password = process.env.DEVELOPER_ACCOUNT_PASSWORD;
+  const passwordResetVersion = process.env.DEVELOPER_ACCOUNT_PASSWORD_RESET_VERSION?.trim();
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('DEVELOPER_ACCOUNT_EMAIL must be a valid email address.');
@@ -90,9 +91,19 @@ async function provisionDeveloper() {
 
     const markerKey = `developer_bootstrap_${createHash('sha256').update(email).digest('hex').slice(0, 32)}`;
     const marker = await tx.featureFlag.findUnique({ where: { key: markerKey } });
+    const resetMarkerKey = passwordResetVersion
+      ? `developer_password_reset_${createHash('sha256')
+          .update(`${email}:${passwordResetVersion}`)
+          .digest('hex')
+          .slice(0, 32)}`
+      : undefined;
+    const resetMarker = resetMarkerKey
+      ? await tx.featureFlag.findUnique({ where: { key: resetMarkerKey } })
+      : null;
+    const resetPassword = Boolean(resetMarkerKey && !resetMarker?.enabled);
     const existingUser = await tx.user.findUnique({ where: { email } });
     const setInitialPassword =
-      !existingUser || !existingUser.passwordHash || !marker?.enabled;
+      !existingUser || !existingUser.passwordHash || !marker?.enabled || resetPassword;
     const passwordHash = setInitialPassword
       ? await argon2.hash(password, { type: argon2.argon2id })
       : undefined;
@@ -175,6 +186,18 @@ async function provisionDeveloper() {
         description: 'Initial Developer account credentials have been provisioned.',
       },
     });
+
+    if (resetPassword && resetMarkerKey) {
+      await tx.featureFlag.upsert({
+        where: { key: resetMarkerKey },
+        update: { enabled: true, deletedAt: null },
+        create: {
+          key: resetMarkerKey,
+          enabled: true,
+          description: 'One-time Developer password reset version has been applied.',
+        },
+      });
+    }
 
     console.info('Developer account and company-wide permissions are provisioned.');
   });

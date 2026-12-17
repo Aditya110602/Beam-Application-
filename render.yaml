@@ -54,6 +54,8 @@ services:
         sync: false
       - key: DEVELOPER_ACCOUNT_PASSWORD
         sync: false
+      - key: DEVELOPER_ACCOUNT_PASSWORD_RESET_VERSION
+        sync: false
 
   - type: keyvalue
     name: beamoptics-beam-app-trial-2026-redis
