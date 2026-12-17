@@ -1,6 +1,6 @@
 export const BEAMOPTICS_COMPANY_PROFILE = {
-  legalName: 'BeamOptics Scientific Private Limited',
-  shortName: 'BeamOptics ERP',
+  legalName: 'BeamOptics Scientific Pvt Ltd',
+  shortName: 'BeamOptics',
   cin: 'U23100PN2023PTC225170',
   incorporationDate: '2023-10-25',
   roc: 'RoC Pune',

@@ -6,9 +6,8 @@ import { Providers } from './providers';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'BeamOptics Scientific ERP — Enterprise Management Platform',
-  description:
-    'Enterprise Operations, ISO 13485 Quality, Photonics R&D, Production, HR, and Finance for BeamOptics Scientific Pvt. Ltd.',
+  title: 'BeamOptics',
+  description: 'BeamOptics Scientific Pvt Ltd',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

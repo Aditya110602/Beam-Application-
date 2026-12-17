@@ -286,7 +286,7 @@ export function AppShell({
               <Sparkles className="h-5 w-5 text-brand-600 mt-0.5 shrink-0" />
               <div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Welcome to BeamOptics ERP, {user.fullName.split(' ')[0]}!
+                  Welcome to BeamOptics, {user.fullName.split(' ')[0]}!
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   Your App Launcher shows only modules enabled for your role ({user.primaryRoleCode}). Press{' '}

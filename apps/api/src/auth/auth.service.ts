@@ -330,7 +330,7 @@ export class AuthService {
           return { requiresTotp: true };
         }
 
-        const otpauthUrl = authenticator.keyuri(user.email, 'BeamOptics ERP', secret);
+        const otpauthUrl = authenticator.keyuri(user.email, 'BeamOptics', secret);
         const delivery = await this.mailService.sendTotpSetup({
           recipient: user.email,
           fullName: user.fullName,

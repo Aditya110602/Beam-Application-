@@ -36,7 +36,7 @@ export function renderMailTemplate(
       const otpauthUrl = raw('otpauthUrl');
       return {
         subject: 'Set up your BeamOptics Authenticator',
-        text: `Hello ${raw('fullName')},\n\nAdd your unique BeamOptics ERP key to Google Authenticator or another TOTP app:\n\nSetup key: ${raw('secret')}\n\nAuthenticator setup link: ${otpauthUrl}\n\nYour Authenticator app will generate a rotating 6-digit code for each sign-in. Keep this setup key private.`,
+        text: `Hello ${raw('fullName')},\n\nAdd your unique BeamOptics key to Google Authenticator or another TOTP app:\n\nSetup key: ${raw('secret')}\n\nAuthenticator setup link: ${otpauthUrl}\n\nYour Authenticator app will generate a rotating 6-digit code for each sign-in. Keep this setup key private.`,
         html: `
           <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
             <h2 style="color:#1e293b;margin:0 0 12px;">Authenticator setup</h2>
@@ -51,12 +51,12 @@ export function renderMailTemplate(
     case 'activation': {
       const link = raw('activationUrl');
       return {
-        subject: 'Activate your BeamOptics ERP account',
-        text: `Hello ${raw('fullName')},\n\nAn account on BeamOptics Scientific Pvt. Ltd. ERP has been created for you. Set your password using this single-use link (valid for 48 hours):\n${link}\n\nNever share this link.`,
+        subject: 'Activate your BeamOptics account',
+        text: `Hello ${raw('fullName')},\n\nAn account on BeamOptics Scientific Pvt Ltd has been created for you. Set your password using this single-use link (valid for 48 hours):\n${link}\n\nNever share this link.`,
         html: `
           <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-            <h2 style="color:#1e293b;margin:0 0 12px;">Welcome to BeamOptics ERP, ${safe('fullName')}</h2>
-            <p style="color:#475569;line-height:1.5;">Your enterprise account is ready. Click below to set your own password. This single-use link expires in <strong>48 hours</strong>.</p>
+            <h2 style="color:#1e293b;margin:0 0 12px;">Welcome to BeamOptics, ${safe('fullName')}</h2>
+            <p style="color:#475569;line-height:1.5;">Your account is ready. Click below to set your own password. This single-use link expires in <strong>48 hours</strong>.</p>
             <p style="margin:24px 0;"><a href="${escapeHtml(link)}" style="background:#4f46e5;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Activate Account</a></p>
             <p style="color:#64748b;font-size:12px;">If the button fails, copy this URL: ${escapeHtml(link)}</p>
           </div>`,

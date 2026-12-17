@@ -79,7 +79,7 @@ export default function LoginPage() {
               {BEAMOPTICS_COMPANY_PROFILE.shortName}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {BEAMOPTICS_COMPANY_PROFILE.legalName} · Pune &amp; Navi Mumbai
+              {BEAMOPTICS_COMPANY_PROFILE.legalName}
             </p>
           </div>
         </div>
@@ -151,13 +151,13 @@ export default function LoginPage() {
             {errors.totpCode && (
               <p className="mt-1 text-xs text-red-600">{errors.totpCode.message}</p>
             )}
-            <p className="mt-1 text-xs text-slate-500">
-              {requiresTotpSetup
-                ? 'Your unique setup key was emailed to your account. Add it to Authenticator, then enter the generated code.'
-                : requiresTotpStep
-                  ? 'Enter the current 6-digit code from your Authenticator app.'
-                  : 'Continue with your email and password to start Authenticator setup if needed.'}
-            </p>
+            {(requiresTotpSetup || requiresTotpStep) && (
+              <p className="mt-1 text-xs text-slate-500">
+                {requiresTotpSetup
+                  ? 'Your unique setup key was emailed to your account. Add it to Authenticator, then enter the generated code.'
+                  : 'Enter the current 6-digit code from your Authenticator app.'}
+              </p>
+            )}
             {requiresTotpSetup && (
               <button
                 type="button"
