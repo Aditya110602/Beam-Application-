@@ -36,11 +36,23 @@ export default function LoginPage() {
     }
   }, [isLoading, user, mustEnroll2fa, router]);
 
-  const onSubmit = async (values: LoginInput) => {
+  const onSubmit = async (values: LoginInput, resendSetup = false) => {
     setErrorMsg(null);
+
+    if (
+      requiresTotpStep &&
+      !resendSetup &&
+      !/^\d{6}$/.test(values.totpCode ?? '')
+    ) {
+      setErrorMsg('Enter the 6-digit code from your Authenticator app.');
+      return;
+    }
+
     try {
       const res = await apiLogin(
-        requiresTotpStep ? values : { ...values, totpCode: undefined },
+        requiresTotpStep && !resendSetup
+          ? values
+          : { ...values, totpCode: undefined },
       );
       if (res.requiresTotpSetup) {
         setRequiresTotpStep(true);
@@ -130,47 +142,47 @@ export default function LoginPage() {
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="totpCode"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
-            >
-              Authenticator 2FA Code
-            </label>
-            <input
-              id="totpCode"
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="one-time-code"
-              disabled={!requiresTotpStep}
-              placeholder="6-digit code from your Authenticator app"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tracking-widest focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-              {...register('totpCode')}
-            />
-            {errors.totpCode && (
-              <p className="mt-1 text-xs text-red-600">{errors.totpCode.message}</p>
-            )}
-            {(requiresTotpSetup || requiresTotpStep) && (
+          {requiresTotpStep && (
+            <div>
+              <label
+                htmlFor="totpCode"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Authenticator 2FA Code
+              </label>
+              <input
+                id="totpCode"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                autoComplete="one-time-code"
+                autoFocus
+                placeholder="6-digit code from your Authenticator app"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tracking-widest focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                {...register('totpCode', {
+                  setValueAs: (value: string) => value.replace(/\D/g, '').slice(0, 6),
+                })}
+              />
+              {errors.totpCode && (
+                <p className="mt-1 text-xs text-red-600">{errors.totpCode.message}</p>
+              )}
               <p className="mt-1 text-xs text-slate-500">
                 {requiresTotpSetup
                   ? 'Your unique setup key was emailed to your account. Add it to Authenticator, then enter the generated code.'
                   : 'Enter the current 6-digit code from your Authenticator app.'}
               </p>
-            )}
-            {requiresTotpSetup && (
-              <button
-                type="button"
-                onClick={handleSubmit(async (values) => {
-                  setValue('totpCode', '');
-                  await onSubmit({ ...values, totpCode: undefined });
-                })}
-                className="mt-2 text-xs font-medium text-brand-600 hover:underline"
-              >
-                Resend Authenticator setup email
-              </button>
-            )}
-          </div>
+              {requiresTotpSetup && (
+                <button
+                  type="button"
+                  onClick={handleSubmit((values) => onSubmit(values, true))}
+                  className="mt-2 text-xs font-medium text-brand-600 hover:underline"
+                >
+                  Resend Authenticator setup email
+                </button>
+              )}
+            </div>
+          )}
 
           {errorMsg && (
             <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300">

@@ -8,7 +8,8 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/, 'Authenticator code must be 6 digits')
-    .optional(),
+    .optional()
+    .or(z.literal('')),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
