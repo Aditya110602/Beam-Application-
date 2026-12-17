@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { apiLogin } from '@/lib/api';
+import { apiLogin, LoginRateLimitError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
 function getPostAuthPath(roleCode: string) {
@@ -20,6 +20,7 @@ export default function LoginPage() {
   const [requiresTotpStep, setRequiresTotpStep] = useState(false);
   const [requiresTotpSetup, setRequiresTotpSetup] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
 
   const {
     register,
@@ -36,7 +37,16 @@ export default function LoginPage() {
     }
   }, [isLoading, user, mustEnroll2fa, router]);
 
+  useEffect(() => {
+    if (retryAfterSeconds <= 0) return;
+    const timer = window.setTimeout(() => {
+      setRetryAfterSeconds((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfterSeconds]);
+
   const onSubmit = async (values: LoginInput, resendSetup = false) => {
+    if (retryAfterSeconds > 0) return;
     setErrorMsg(null);
 
     if (
@@ -75,7 +85,12 @@ export default function LoginPage() {
         );
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in');
+      if (err instanceof LoginRateLimitError) {
+        setRetryAfterSeconds(err.retryAfterSeconds);
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in');
+      }
     }
   };
 
@@ -187,16 +202,19 @@ export default function LoginPage() {
           {errorMsg && (
             <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300">
               {errorMsg}
+              {retryAfterSeconds > 0 && ` Try again in ${retryAfterSeconds} seconds.`}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || retryAfterSeconds > 0}
             className="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {isSubmitting
               ? 'Signing in...'
+              : retryAfterSeconds > 0
+                ? `Try again in ${retryAfterSeconds}s`
               : requiresTotpSetup
                 ? 'Verify & Enable Authenticator'
                 : requiresTotpStep

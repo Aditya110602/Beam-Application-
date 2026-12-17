@@ -17,6 +17,13 @@ export interface LoginResponse {
   };
 }
 
+export class LoginRateLimitError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super('Too many sign-in attempts. Please wait before trying again.');
+    this.name = 'LoginRateLimitError';
+  }
+}
+
 export async function apiLogin(payload: {
   email: string;
   password: string;
@@ -31,6 +38,14 @@ export async function apiLogin(payload: {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
+    if (res.status === 429) {
+      const retryAfterHeader = Number(res.headers.get('retry-after'));
+      const retryAfterSeconds =
+        Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+          ? Math.ceil(retryAfterHeader)
+          : 60;
+      throw new LoginRateLimitError(retryAfterSeconds);
+    }
     throw new Error(err.message ?? 'Login failed');
   }
 
