@@ -96,7 +96,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit((values) => onSubmit(values))} className="space-y-4">
           <div>
             <label
               htmlFor="email"
