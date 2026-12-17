@@ -17,4 +17,4 @@ RUN npx --workspace=@orgflow/api prisma generate
 RUN npm run build --workspace=@orgflow/api
 
 EXPOSE 4000
-CMD ["sh", "-c", "npx prisma migrate deploy --schema apps/api/prisma/schema.prisma && node apps/api/dist/src/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy --schema apps/api/prisma/schema.prisma && npx tsx apps/api/prisma/provision-developer.ts && node apps/api/dist/src/main.js"]

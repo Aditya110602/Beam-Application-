@@ -53,6 +53,11 @@ const ROLE_PERMISSION_MATRIX: Record<string, RoleGrant[]> = {
     { permission: PERMISSIONS.AI_QUERY, scope: 'department' },
   ],
 
+  [SYSTEM_ROLE_CODES.DEVELOPER]: Object.values(PERMISSIONS).map((permission) => ({
+    permission,
+    scope: 'company' as AccessScope,
+  })),
+
   [SYSTEM_ROLE_CODES.RND_HEAD]: [
     { permission: PERMISSIONS.USER_VIEW, scope: 'department' },
     { permission: PERMISSIONS.TASK_VIEW, scope: 'department' },
@@ -353,8 +358,7 @@ async function main() {
     desMap.set(d.code, row.id);
   }
 
-  // 5. Verified Directors + Functional Role Accounts (BeamOptics Scientific Pvt. Ltd.)
-  // Only the CEO and CTO can sign in; demo operational records are attributed to these accounts.
+  // 5. Seed director accounts; the Developer account is provisioned separately from secret env vars.
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
 
   const userSpecs = [

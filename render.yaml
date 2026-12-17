@@ -50,6 +50,10 @@ services:
         generateValue: true
       - key: SEED_DEMO_PASSWORD
         sync: false
+      - key: DEVELOPER_ACCOUNT_EMAIL
+        sync: false
+      - key: DEVELOPER_ACCOUNT_PASSWORD
+        sync: false
 
   - type: keyvalue
     name: beamoptics-beam-app-trial-2026-redis
