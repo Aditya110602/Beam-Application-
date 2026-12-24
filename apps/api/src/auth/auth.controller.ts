@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -28,6 +29,7 @@ import { Request, Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { AuthActor } from '../common/types/auth-context';
+import { isLoopbackRequest } from '../common/utils/is-loopback-request';
 import { AuthService } from './auth.service';
 import { CsrfOriginGuard } from './guards/csrf.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -41,6 +43,19 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
   ) {}
+
+  @Get('dev-session')
+  async developmentSession(@Req() req: Request) {
+    if (
+      this.configService.get<string>('NODE_ENV') !== 'development' ||
+      this.configService.get<boolean>('DEV_AUTH_BYPASS') !== true ||
+      !isLoopbackRequest(req)
+    ) {
+      throw new ForbiddenException('Development auth bypass is unavailable.');
+    }
+
+    return { user: await this.authService.buildDevelopmentActor() };
+  }
 
   private setRefreshCookie(res: Response, value: string): void {
     const isSecure = this.configService.get<boolean>('COOKIE_SECURE') ?? false;

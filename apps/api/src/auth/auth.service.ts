@@ -14,6 +14,7 @@ import {
   LoginInput,
   MANDATORY_2FA_ROLE_CODES,
   ResetPasswordInput,
+  SYSTEM_ROLE_CODES,
 } from '@orgflow/shared';
 import * as argon2 from 'argon2';
 import { authenticator } from 'otplib';
@@ -109,6 +110,39 @@ export class AuthService {
     }
 
     throw new ServiceUnavailableException('Unable to create a unique authenticator key.');
+  }
+
+  async buildDevelopmentActor(): Promise<AuthActor> {
+    const developer = await this.prisma.user.findFirst({
+      where: {
+        deletedAt: null,
+        status: UserStatus.ACTIVE,
+        primaryRole: { is: { code: SYSTEM_ROLE_CODES.DEVELOPER } },
+      },
+      select: { id: true },
+    });
+    const user =
+      developer ??
+      (await this.prisma.user.findFirst({
+        where: {
+          deletedAt: null,
+          status: UserStatus.ACTIVE,
+          primaryRole: { is: { code: SYSTEM_ROLE_CODES.CEO } },
+        },
+        select: { id: true },
+      }));
+
+    if (!user) {
+      throw new ServiceUnavailableException(
+        'Local auth bypass needs an active developer or CEO account.',
+      );
+    }
+
+    const actor = await this.buildAuthActor(user.id, 'local-development-bypass');
+    if (!actor) {
+      throw new ServiceUnavailableException('Unable to load the local bypass account.');
+    }
+    return actor;
   }
 
   /**

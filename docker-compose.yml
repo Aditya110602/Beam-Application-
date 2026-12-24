@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: orgflow_dev_password
       POSTGRES_DB: orgflow
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - orgflow_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - orgflow_redisdata:/data
     healthcheck:
@@ -37,8 +37,8 @@ services:
     container_name: orgflow-mailhog
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   api:
     build:
@@ -54,6 +54,7 @@ services:
     environment:
       NODE_ENV: development
       PORT: 4000
+      BIND_ADDRESS: 0.0.0.0
       DATABASE_URL: postgresql://orgflow:orgflow_dev_password@db:5432/orgflow?schema=public
       REDIS_URL: redis://redis:6379
       SMTP_HOST: mailhog
@@ -64,7 +65,7 @@ services:
       JWT_REFRESH_SECRET: dev-docker-refresh-secret-minimum-32-characters-long
       APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
 
   web:
     build:
@@ -77,7 +78,7 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
 
 volumes:
   orgflow_pgdata:

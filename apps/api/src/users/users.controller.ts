@@ -5,12 +5,15 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  CreateUserInput,
   PERMISSIONS,
   UpdateUserInput,
+  createUserSchema,
   updateUserSchema,
 } from '@orgflow/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -38,6 +41,12 @@ export class UsersController {
     return this.usersService.updateUser(actor, id, body);
   }
 
+  @Get('roles')
+  @RequirePolicy(PERMISSIONS.USER_CREATE)
+  listAssignableRoles(@CurrentUser() actor: AuthActor) {
+    return this.usersService.listAssignableRoles(actor);
+  }
+
   @Get(':id/history')
   @RequirePolicy(PERMISSIONS.USER_VIEW)
   history(
@@ -45,5 +54,14 @@ export class UsersController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.usersService.getAssignmentHistory(actor, id);
+  }
+
+  @Post()
+  @RequirePolicy(PERMISSIONS.USER_CREATE)
+  create(
+    @CurrentUser() actor: AuthActor,
+    @Body(new ZodValidationPipe(createUserSchema)) body: CreateUserInput,
+  ) {
+    return this.usersService.createUser(actor, body);
   }
 }

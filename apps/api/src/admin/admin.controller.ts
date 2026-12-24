@@ -28,6 +28,7 @@ import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { AuthActor } from '../common/types/auth-context';
 import { MailService } from '../mail/mail.service';
 import { PolicyGuard } from '../policy/policy.guard';
+import { OdooService } from '../integrations/odoo.service';
 import { AdminService } from './admin.service';
 
 const toggleFlagSchema = z.object({ enabled: z.boolean() });
@@ -40,6 +41,7 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly mailService: MailService,
+    private readonly odooService: OdooService,
   ) {}
 
   @Get('roles')
@@ -92,6 +94,18 @@ export class AdminController {
   @RequirePolicy(PERMISSIONS.SMTP_MANAGE)
   listEmailLogs(@Query('limit') limit?: string) {
     return this.mailService.listEmailLogs(limit ? Number(limit) : 50);
+  }
+
+  @Get('integrations/odoo')
+  @RequirePolicy(PERMISSIONS.SYSTEM_HEALTH_VIEW)
+  getOdooIntegrationStatus() {
+    return this.odooService.getStatus();
+  }
+
+  @Post('integrations/odoo/test')
+  @RequirePolicy(PERMISSIONS.SYSTEM_HEALTH_VIEW)
+  testOdooIntegration() {
+    return this.odooService.testConnection();
   }
 
   @Get('feature-flags')

@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { AuthActor } from '../../common/types/auth-context';
+import { isLoopbackRequest } from '../../common/utils/is-loopback-request';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenPayload, AuthService } from '../auth.service';
 
@@ -24,6 +25,16 @@ export class JwtAuthGuard implements CanActivate {
     const request = context
       .switchToHttp()
       .getRequest<Request & { user?: AuthActor }>();
+
+    if (
+      this.configService.get<string>('NODE_ENV') === 'development' &&
+      this.configService.get<boolean>('DEV_AUTH_BYPASS') === true &&
+      isLoopbackRequest(request)
+    ) {
+      request.user = await this.authService.buildDevelopmentActor();
+      return true;
+    }
+
     const authHeader = request.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
       throw new UnauthorizedException('Missing bearer token');

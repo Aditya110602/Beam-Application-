@@ -26,6 +26,30 @@ export interface EmailJobPayload {
 
 export const EMAIL_QUEUE_NAME = 'email-queue';
 
+type SmtpProvider = 'custom' | 'gmail' | 'outlook' | 'microsoft365';
+type SmtpAuthMode = 'none' | 'password' | 'oauth2';
+
+type SmtpAuth =
+  | { user: string; pass: string }
+  | {
+      type: 'OAuth2';
+      user: string;
+      clientId: string;
+      clientSecret: string;
+      refreshToken: string;
+      accessUrl?: string;
+    };
+
+const SMTP_PROVIDER_PRESETS: Record<Exclude<SmtpProvider, 'custom'>, {
+  host: string;
+  port: number;
+  secure: boolean;
+}> = {
+  gmail: { host: 'smtp.gmail.com', port: 465, secure: true },
+  outlook: { host: 'smtp-mail.outlook.com', port: 587, secure: false },
+  microsoft365: { host: 'smtp.office365.com', port: 587, secure: false },
+};
+
 @Injectable()
 export class MailService implements OnModuleDestroy {
   private readonly logger = new Logger(MailService.name);
@@ -166,33 +190,76 @@ export class MailService implements OnModuleDestroy {
       orderBy: { updatedAt: 'desc' },
     });
 
-    if (active) {
-      const pass = active.passwordEncrypted
-        ? decryptSensitiveField(active.passwordEncrypted, this.encryptionKey)
-        : undefined;
-      return {
-        host: active.host,
-        port: active.port,
-        secure: active.secure,
-        auth:
-          active.username && pass
-            ? { user: active.username, pass }
-            : undefined,
-        fromAddress: active.fromAddress,
-      };
-    }
-
+    const provider = active
+      ? this.providerForHost(active.host)
+      : (this.configService.get<SmtpProvider>('SMTP_PROVIDER') ?? 'custom');
+    const preset = provider === 'custom' ? undefined : SMTP_PROVIDER_PRESETS[provider];
     const envUser = this.configService.get<string>('SMTP_USER');
     const envPass = this.configService.get<string>('SMTP_PASS');
+    const username = active?.username ?? envUser;
+    const password = active?.passwordEncrypted
+      ? decryptSensitiveField(active.passwordEncrypted, this.encryptionKey)
+      : envPass;
+    const host = active?.host ?? preset?.host ?? this.configService.get<string>('SMTP_HOST') ?? 'localhost';
+    const authMode = this.configService.get<SmtpAuthMode>('SMTP_AUTH_MODE') ?? 'password';
+
     return {
-      host: this.configService.get<string>('SMTP_HOST') ?? 'localhost',
-      port: this.configService.get<number>('SMTP_PORT') ?? 1025,
-      secure: this.configService.get<boolean>('SMTP_SECURE') ?? false,
-      auth: envUser && envPass ? { user: envUser, pass: envPass } : undefined,
+      host,
+      port: active?.port ?? preset?.port ?? this.configService.get<number>('SMTP_PORT') ?? 1025,
+      secure: active?.secure ?? preset?.secure ?? this.configService.get<boolean>('SMTP_SECURE') ?? false,
+      auth: this.resolveSmtpAuth(authMode, host, username, password),
       fromAddress:
+        active?.fromAddress ??
         this.configService.get<string>('SMTP_FROM') ??
         'OrgFlow Security <no-reply@orgflow.local>',
     };
+  }
+
+  private resolveSmtpAuth(
+    mode: SmtpAuthMode,
+    host: string,
+    username?: string,
+    password?: string,
+  ): SmtpAuth | undefined {
+    if (mode === 'none') return undefined;
+
+    if (mode === 'oauth2') {
+      const clientId = this.configService.get<string>('SMTP_OAUTH_CLIENT_ID');
+      const clientSecret = this.configService.get<string>('SMTP_OAUTH_CLIENT_SECRET');
+      const refreshToken = this.configService.get<string>('SMTP_OAUTH_REFRESH_TOKEN');
+      if (!username || !clientId || !clientSecret || !refreshToken) {
+        throw new Error(
+          'SMTP OAuth2 requires SMTP_USER, SMTP_OAUTH_CLIENT_ID, SMTP_OAUTH_CLIENT_SECRET, and SMTP_OAUTH_REFRESH_TOKEN.',
+        );
+      }
+      return {
+        type: 'OAuth2',
+        user: username,
+        clientId,
+        clientSecret,
+        refreshToken,
+        accessUrl: this.configService.get<string>('SMTP_OAUTH_ACCESS_URL'),
+      };
+    }
+
+    if (username && password) return { user: username, pass: password };
+    if (username || password) {
+      throw new Error('SMTP_USER and SMTP_PASS must both be configured for password authentication.');
+    }
+
+    const localRelayHosts = new Set(['localhost', '127.0.0.1', '::1']);
+    if (!localRelayHosts.has(host.toLowerCase())) {
+      throw new Error('SMTP_USER and SMTP_PASS are required for this SMTP server.');
+    }
+    return undefined;
+  }
+
+  private providerForHost(host: string): SmtpProvider {
+    const normalized = host.toLowerCase();
+    if (normalized === 'smtp.gmail.com') return 'gmail';
+    if (normalized === 'smtp-mail.outlook.com') return 'outlook';
+    if (normalized === 'smtp.office365.com') return 'microsoft365';
+    return 'custom';
   }
 
   async sendDirect(payload: {
@@ -228,12 +295,21 @@ export class MailService implements OnModuleDestroy {
       orderBy: { updatedAt: 'desc' },
     });
     if (!active) {
+      const provider = this.configService.get<SmtpProvider>('SMTP_PROVIDER') ?? 'custom';
+      const preset = provider === 'custom' ? undefined : SMTP_PROVIDER_PRESETS[provider];
       return {
-        host: this.configService.get<string>('SMTP_HOST') ?? 'localhost',
-        port: this.configService.get<number>('SMTP_PORT') ?? 1025,
-        secure: this.configService.get<boolean>('SMTP_SECURE') ?? false,
+        host: preset?.host ?? this.configService.get<string>('SMTP_HOST') ?? 'localhost',
+        port: preset?.port ?? this.configService.get<number>('SMTP_PORT') ?? 1025,
+        secure: preset?.secure ?? this.configService.get<boolean>('SMTP_SECURE') ?? false,
         username: this.configService.get<string>('SMTP_USER') ?? '',
         hasPassword: Boolean(this.configService.get<string>('SMTP_PASS')),
+        provider,
+        authMode: this.configService.get<SmtpAuthMode>('SMTP_AUTH_MODE') ?? 'password',
+        oauthConfigured: Boolean(
+          this.configService.get<string>('SMTP_OAUTH_CLIENT_ID') &&
+            this.configService.get<string>('SMTP_OAUTH_CLIENT_SECRET') &&
+            this.configService.get<string>('SMTP_OAUTH_REFRESH_TOKEN'),
+        ),
         fromAddress:
           this.configService.get<string>('SMTP_FROM') ??
           'OrgFlow Security <no-reply@orgflow.local>',
@@ -248,6 +324,13 @@ export class MailService implements OnModuleDestroy {
       secure: active.secure,
       username: active.username ?? '',
       hasPassword: Boolean(active.passwordEncrypted),
+      provider: this.providerForHost(active.host),
+      authMode: this.configService.get<SmtpAuthMode>('SMTP_AUTH_MODE') ?? 'password',
+      oauthConfigured: Boolean(
+        this.configService.get<string>('SMTP_OAUTH_CLIENT_ID') &&
+          this.configService.get<string>('SMTP_OAUTH_CLIENT_SECRET') &&
+          this.configService.get<string>('SMTP_OAUTH_REFRESH_TOKEN'),
+      ),
       fromAddress: active.fromAddress,
       source: 'database',
       updatedAt: active.updatedAt,

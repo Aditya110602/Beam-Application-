@@ -104,7 +104,7 @@ export const createInspectionSchema = z.object({
   batchCode: z.string().trim().min(2).max(64),
   sampleSize: z.coerce.number().int().min(1),
   result: z.enum(['PASS', 'FAIL', 'REWORK_REQUIRED']),
-  checklistJson: z.record(z.unknown()).default({}),
+  checklistJson: z.record(z.string(), z.unknown()).default({}),
   notes: z.string().trim().max(1000).optional(),
   defect: z
     .object({

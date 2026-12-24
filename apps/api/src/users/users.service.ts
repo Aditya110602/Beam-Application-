@@ -10,6 +10,7 @@ import {
   BulkImportUsersInput,
   CreateUserInput,
   PERMISSIONS,
+  SYSTEM_ROLE_CODES,
   UpdateUserInput,
 } from '@orgflow/shared';
 import { AuditService } from '../audit/audit.service';
@@ -30,6 +31,23 @@ export class UsersService {
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
   ) {}
+
+  async listAssignableRoles(actor: AuthActor) {
+    this.policyService.assertPermission(actor, PERMISSIONS.USER_CREATE);
+    const isCeo =
+      actor.primaryRoleCode === SYSTEM_ROLE_CODES.CEO ||
+      actor.roleCodes.includes(SYSTEM_ROLE_CODES.CEO);
+    return this.prisma.role.findMany({
+      where: {
+        deletedAt: null,
+        ...(!isCeo
+          ? { code: { notIn: [SYSTEM_ROLE_CODES.CEO, SYSTEM_ROLE_CODES.CTO] } }
+          : {}),
+      },
+      orderBy: { name: 'asc' },
+      select: { id: true, code: true, name: true },
+    });
+  }
 
   async createUser(actor: AuthActor, input: CreateUserInput) {
     const createScope = this.policyService.assertPermission(actor, PERMISSIONS.USER_CREATE);

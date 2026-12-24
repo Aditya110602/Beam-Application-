@@ -27,6 +27,7 @@ describe('Phase 1 Security & Auth E2E (Supertest)', () => {
 
   const auditLogs: Array<Record<string, unknown>> = [];
   const sessions = new Map<string, any>();
+  const emailedTotpSecrets = new Map<string, string>();
   const reportingLines: Array<{ id: string; subordinateId: string; managerId: string; validFrom: Date; validTo: Date | null; deletedAt: Date | null }> = [
     {
       id: 'rl-1',
@@ -80,6 +81,22 @@ describe('Phase 1 Security & Auth E2E (Supertest)', () => {
           if (k !== 'tokenVersion') u[k] = v;
         }
         return u;
+      }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const u = users[where.id];
+        if (!u) return { count: 0 };
+        if (where.totpEnabled !== undefined && u.totpEnabled !== where.totpEnabled) {
+          return { count: 0 };
+        }
+        if (
+          where.totpSecretEncrypted === null &&
+          u.totpSecretEncrypted !== null &&
+          u.totpSecretEncrypted !== undefined
+        ) {
+          return { count: 0 };
+        }
+        Object.assign(u, data);
+        return { count: 1 };
       }),
     },
     session: {
@@ -298,7 +315,13 @@ describe('Phase 1 Security & Auth E2E (Supertest)', () => {
       .overrideProvider(PrismaService)
       .useValue(mockPrisma)
       .overrideProvider(MailService)
-      .useValue({ queueEmail: jest.fn(async () => ({ emailLogId: 'm-1', queued: true })) })
+      .useValue({
+        queueEmail: jest.fn(async () => ({ emailLogId: 'm-1', queued: true })),
+        sendTotpSetup: jest.fn(async (input: { recipient: string; secret: string }) => {
+          emailedTotpSecrets.set(input.recipient, input.secret);
+          return { sent: true };
+        }),
+      })
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -325,33 +348,30 @@ describe('Phase 1 Security & Auth E2E (Supertest)', () => {
     expect(unknownRes.body.message).toBe(wrongPwdRes.body.message);
   });
 
-  it('enforces mandatory 2FA enrollment gate for CTO and TOTP verification for CEO', async () => {
-    // CTO has totpEnabled: false -> gets TOTP_ENROLL token and is blocked from /org/users until enrolled
-    const ctoLogin = await request(app.getHttpServer())
+  it('emails mandatory 2FA setup and grants access only after TOTP verification', async () => {
+    const ctoSetupLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({ email: 'cto@orgflow.local', password: 'StrongPass!2026' })
       .expect(200);
 
-    expect(ctoLogin.body.mustEnroll2fa).toBe(true);
-    await request(app.getHttpServer())
-      .get('/api/v1/org/users')
-      .set('Authorization', `Bearer ${ctoLogin.body.accessToken}`)
-      .expect(401);
+    expect(ctoSetupLogin.body.requiresTotpSetup).toBe(true);
+    expect(ctoSetupLogin.body.accessToken).toBeUndefined();
+    expect(ctoSetupLogin.body.secret).toBeUndefined();
+    const setupSecret = emailedTotpSecrets.get('cto@orgflow.local');
+    expect(setupSecret).toBeDefined();
 
-    const setup = await request(app.getHttpServer())
-      .post('/api/v1/auth/totp/setup')
-      .set('Authorization', `Bearer ${ctoLogin.body.accessToken}`)
-      .expect(201);
-
-    const validCode = authenticator.generate(setup.body.secret);
+    const validCode = authenticator.generate(setupSecret!);
     const verified = await request(app.getHttpServer())
-      .post('/api/v1/auth/totp/verify')
-      .set('Authorization', `Bearer ${ctoLogin.body.accessToken}`)
-      .send({ code: validCode })
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'cto@orgflow.local',
+        password: 'StrongPass!2026',
+        totpCode: validCode,
+      })
       .expect(200);
 
-    expect(verified.body.totpEnabled).toBe(true);
-    // Now CTO can access R&D users
+    expect(verified.body.accessToken).toBeDefined();
+    expect(verified.body.mustEnroll2fa).toBe(false);
     await request(app.getHttpServer())
       .get('/api/v1/org/users')
       .set('Authorization', `Bearer ${verified.body.accessToken}`)

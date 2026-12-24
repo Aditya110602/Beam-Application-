@@ -27,18 +27,23 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   });
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('BeamOptics Scientific ERP API')
-    .setDescription('Enterprise Management Platform for BeamOptics Scientific Pvt. Ltd.')
-    .setVersion('1.0.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+  const nodeEnv = config.get<string>('NODE_ENV');
+  if (nodeEnv !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('BeamOptics Scientific ERP API')
+      .setDescription('Enterprise Management Platform for BeamOptics Scientific Pvt. Ltd.')
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = config.get<number>('PORT') ?? 4000;
-  await app.listen(port);
-  logger.log(`OrgFlow API running on port ${port} (OpenAPI at /api/docs)`);
+  const bindAddress = config.get<string>('BIND_ADDRESS') ?? '127.0.0.1';
+  await app.listen(port, bindAddress);
+  logger.log(`OrgFlow API running at http://${bindAddress}:${port}`);
+  if (nodeEnv !== 'production') logger.log('OpenAPI at /api/docs');
 }
 
 bootstrap();

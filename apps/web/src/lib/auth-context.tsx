@@ -4,6 +4,7 @@ import { LAUNCHER_MODULES, type LauncherModuleDefinition } from '@orgflow/shared
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+const DEV_AUTH_BYPASS = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === 'true';
 
 export interface SessionUser {
   id: string;
@@ -21,7 +22,7 @@ interface AuthContextValue {
   accessToken: string | null;
   mustEnroll2fa: boolean;
   isLoading: boolean;
-  setAuthSession: (token: string, user: SessionUser, mustEnroll2fa?: boolean) => void;
+  setAuthSession: (token: string | null, user: SessionUser, mustEnroll2fa?: boolean) => void;
   clearAuthSession: () => void;
   apiFetch: <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
   logout: () => Promise<void>;
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const tokenRef = useRef<string | null>(null);
 
   const setAuthSession = useCallback(
-    (token: string, nextUser: SessionUser, enroll = false) => {
+    (token: string | null, nextUser: SessionUser, enroll = false) => {
       tokenRef.current = token;
       setAccessToken(token);
       setUser(nextUser);
@@ -57,6 +58,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshAccessToken = useCallback(async (): Promise<string | null> => {
     try {
+      if (DEV_AUTH_BYPASS) {
+        const res = await fetch(`${API_BASE}/auth/dev-session`, {
+          credentials: 'include',
+        });
+        if (!res.ok) {
+          clearAuthSession();
+          return null;
+        }
+        const data = (await res.json()) as { user: SessionUser };
+        setAuthSession(null, data.user, false);
+        return null;
+      }
+
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
@@ -117,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    if (DEV_AUTH_BYPASS) return;
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } catch {
@@ -126,6 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [apiFetch, clearAuthSession]);
 
   const logoutEverywhere = useCallback(async () => {
+    if (DEV_AUTH_BYPASS) return;
     await apiFetch('/auth/logout-all', { method: 'POST' });
     clearAuthSession();
   }, [apiFetch, clearAuthSession]);
