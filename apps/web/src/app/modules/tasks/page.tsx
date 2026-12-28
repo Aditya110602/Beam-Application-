@@ -14,6 +14,14 @@ import {
 import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, EmptyState, ErrorState, MetricTooltip, Skeleton } from '@/components/ui/primitives';
+import type {
+  ActiveTimerSummary,
+  AdminUserSummary,
+  LeaderboardRowSummary,
+  PerformanceSnapshotSummary,
+  TaskSummary,
+  TimeLogSummary,
+} from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 export default function TasksModulePage() {
@@ -24,55 +32,51 @@ export default function TasksModulePage() {
 
   const tasksQuery = useQuery({
     queryKey: ['tasks'],
-    queryFn: () => apiFetch<any[]>('/tasks'),
+    queryFn: () => apiFetch<TaskSummary[]>('/tasks'),
     enabled: Boolean(user),
     refetchInterval: 30_000,
   });
 
   const activeTimerQuery = useQuery({
     queryKey: ['active-timer'],
-    queryFn: () => apiFetch<any | null>('/time-logs/active'),
+    queryFn: () => apiFetch<ActiveTimerSummary | null>('/time-logs/active'),
     enabled: Boolean(user),
     refetchInterval: 30_000,
   });
 
   const timeLogsQuery = useQuery({
     queryKey: ['time-logs'],
-    queryFn: () => apiFetch<any[]>('/time-logs'),
+    queryFn: () => apiFetch<TimeLogSummary[]>('/time-logs'),
     enabled: Boolean(user),
   });
 
   const snapshotsQuery = useQuery({
     queryKey: ['performance-snapshots'],
-    queryFn: () => apiFetch<any[]>('/performance/snapshots'),
+    queryFn: () => apiFetch<PerformanceSnapshotSummary[]>('/performance/snapshots'),
     enabled: Boolean(user),
   });
 
   const leaderboardQuery = useQuery({
     queryKey: ['performance-leaderboard'],
-    queryFn: () => apiFetch<any[]>('/performance/leaderboard'),
+    queryFn: () => apiFetch<LeaderboardRowSummary[]>('/performance/leaderboard'),
     enabled: Boolean(user),
   });
 
   const usersQuery = useQuery({
     queryKey: ['scoped-users'],
-    queryFn: () => apiFetch<any[]>('/org/users'),
+    queryFn: () => apiFetch<AdminUserSummary[]>('/org/users'),
     enabled: Boolean(user && user.grants[PERMISSIONS.TASK_ASSIGN]),
   });
 
+  const timerStartedAt = activeTimerQuery.data?.startedAt;
   useEffect(() => {
-    const active = activeTimerQuery.data;
-    if (!active?.startedAt) {
-      setElapsedSec(0);
-      return;
-    }
-    const update = () => {
-      setElapsedSec(Math.max(0, Math.floor((Date.now() - new Date(active.startedAt).getTime()) / 1000)));
-    };
-    update();
-    const id = setInterval(update, 1000);
-    return () => clearInterval(id);
-  }, [activeTimerQuery.data]);
+    if (!timerStartedAt) return;
+
+    const id = window.setInterval(() => {
+      setElapsedSec(Math.max(0, Math.floor((Date.now() - new Date(timerStartedAt).getTime()) / 1000)));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerStartedAt]);
 
   const [newTask, setNewTask] = useState({
     title: '',

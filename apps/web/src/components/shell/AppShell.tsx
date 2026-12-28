@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useTheme } from '@/lib/theme-context';
 import { Badge, Skeleton } from '@/components/ui/primitives';
@@ -43,6 +43,16 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Landmark,
   Settings2,
 };
+const TOUR_CHANGE_EVENT = 'orgflow-tour-change';
+
+function subscribeToTourChanges(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(TOUR_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(TOUR_CHANGE_EVENT, onChange);
+  };
+}
 
 export function ModuleIcon({ name, className }: { name: string; className?: string }) {
   const Icon = ICON_MAP[name] ?? Grid;
@@ -64,7 +74,11 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
-  const [tourVisible, setTourVisible] = useState(false);
+  const tourVisible = useSyncExternalStore(
+    subscribeToTourChanges,
+    () => Boolean(user && !window.localStorage.getItem(`orgflow_tour_seen_${user.id}`)),
+    () => false,
+  );
 
   const { data: featureFlags } = useQuery({
     queryKey: ['feature-flags'],
@@ -86,15 +100,6 @@ export function AppShell({
   }, [isLoading, user, mustEnroll2fa, pathname, router]);
 
   useEffect(() => {
-    if (user) {
-      const seenKey = `orgflow_tour_seen_${user.id}`;
-      if (!window.localStorage.getItem(seenKey)) {
-        setTourVisible(true);
-      }
-    }
-  }, [user]);
-
-  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -110,8 +115,8 @@ export function AppShell({
   const dismissTour = () => {
     if (user) {
       window.localStorage.setItem(`orgflow_tour_seen_${user.id}`, '1');
+      window.dispatchEvent(new Event(TOUR_CHANGE_EVENT));
     }
-    setTourVisible(false);
   };
 
   if (isLoading || !user) {

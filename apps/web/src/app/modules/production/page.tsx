@@ -6,6 +6,7 @@ import { Factory, Play, Smartphone, Square } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { ActiveTimerSummary, ProductionBoard, TaskSummary } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 const I18N = {
@@ -48,20 +49,20 @@ export default function ProductionModulePage() {
 
   const boardQuery = useQuery({
     queryKey: ['production-board'],
-    queryFn: () => apiFetch<any>('/production/board'),
+    queryFn: () => apiFetch<ProductionBoard>('/production/board'),
     enabled: Boolean(user),
     refetchInterval: 30_000,
   });
 
   const tasksQuery = useQuery({
     queryKey: ['tasks'],
-    queryFn: () => apiFetch<any[]>('/tasks'),
+    queryFn: () => apiFetch<TaskSummary[]>('/tasks'),
     enabled: Boolean(user),
   });
 
   const activeTimerQuery = useQuery({
     queryKey: ['active-timer'],
-    queryFn: () => apiFetch<any | null>('/time-logs/active'),
+    queryFn: () => apiFetch<ActiveTimerSummary | null>('/time-logs/active'),
     enabled: Boolean(user),
   });
 
@@ -215,7 +216,7 @@ export default function ProductionModulePage() {
           /* MANAGER / LINE BOARD */
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {(boardQuery.data?.lines ?? []).map((line: any) => (
+              {(boardQuery.data?.lines ?? []).map((line) => (
                 <Card key={line.id} className="p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
@@ -278,7 +279,7 @@ export default function ProductionModulePage() {
                   onChange={(e) => setSelectedLineId(e.target.value)}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                 >
-                  {(boardQuery.data?.lines ?? []).map((l: any) => (
+                  {(boardQuery.data?.lines ?? []).map((l) => (
                     <option key={l.id} value={l.id}>
                       {l.name}
                     </option>
@@ -289,7 +290,7 @@ export default function ProductionModulePage() {
                   onChange={(e) => setSelectedShiftId(e.target.value)}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                 >
-                  {(boardQuery.data?.shifts ?? []).map((s: any) => (
+                  {(boardQuery.data?.shifts ?? []).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>

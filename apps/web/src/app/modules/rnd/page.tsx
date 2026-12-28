@@ -7,9 +7,10 @@ import { Cpu, Star } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { RndTaskSummary, RndWorkspace } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
-function DraggableTaskCard({ task, onSelectForEval }: { task: any; onSelectForEval: (t: any) => void }) {
+function DraggableTaskCard({ task, onSelectForEval }: { task: RndTaskSummary; onSelectForEval: (task: RndTaskSummary) => void }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: task.id, data: task });
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
@@ -48,8 +49,8 @@ function KanbanColumn({
   onSelectForEval,
 }: {
   status: string;
-  tasks: any[];
-  onSelectForEval: (t: any) => void;
+  tasks: RndTaskSummary[];
+  onSelectForEval: (task: RndTaskSummary) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
@@ -76,13 +77,13 @@ export default function RndModulePage() {
   const { user, apiFetch } = useAuth();
   const queryClient = useQueryClient();
   const [view, setView] = useState<'kanban' | 'list' | 'gantt'>('kanban');
-  const [evalTask, setEvalTask] = useState<any | null>(null);
+  const [evalTask, setEvalTask] = useState<RndTaskSummary | null>(null);
   const [evalForm, setEvalForm] = useState({ qualityScore: 8, timelinessScore: 8, innovationScore: 8, comments: '' });
   const [msg, setMsg] = useState<string | null>(null);
 
   const wsQuery = useQuery({
     queryKey: ['rnd-workspace'],
-    queryFn: () => apiFetch<{ projects: any[]; workload: any[] }>('/rnd/workspace'),
+    queryFn: () => apiFetch<RndWorkspace>('/rnd/workspace'),
     enabled: Boolean(user),
   });
 
@@ -94,8 +95,9 @@ export default function RndModulePage() {
   });
 
   const evalMut = useMutation({
-    mutationFn: () =>
-      apiFetch('/rnd/evaluations', {
+    mutationFn: () => {
+      if (!evalTask) throw new Error('Select a task to evaluate.');
+      return apiFetch('/rnd/evaluations', {
         method: 'POST',
         body: JSON.stringify({
           taskId: evalTask.id,
@@ -104,7 +106,8 @@ export default function RndModulePage() {
           innovationScore: Number(evalForm.innovationScore),
           comments: evalForm.comments,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       setMsg('Evaluation recorded and audited.');
       setEvalTask(null);
@@ -119,7 +122,7 @@ export default function RndModulePage() {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over) return;
-    const task = tasks.find((t: any) => t.id === active.id);
+    const task = tasks.find((item) => item.id === active.id);
     const nextStatus = String(over.id);
     if (task && task.status !== nextStatus) {
       moveMut.mutate({ id: task.id, version: task.version, status: nextStatus });
@@ -177,7 +180,7 @@ export default function RndModulePage() {
                     <KanbanColumn
                       key={st}
                       status={st}
-                      tasks={tasks.filter((t: any) => t.status === st)}
+                      tasks={tasks.filter((task) => task.status === st)}
                       onSelectForEval={setEvalTask}
                     />
                   ))}
@@ -187,7 +190,7 @@ export default function RndModulePage() {
 
             {view === 'list' && (
               <Card className="p-5 space-y-2 text-xs">
-                {tasks.map((t: any) => (
+                {tasks.map((t) => (
                   <div key={t.id} className="flex items-center justify-between border-b border-slate-100 py-2 dark:border-slate-800">
                     <div>
                       <span className="font-semibold">{t.title}</span> · {t.assignee?.fullName ?? 'Unassigned'}
@@ -204,7 +207,7 @@ export default function RndModulePage() {
             {view === 'gantt' && (
               <Card className="p-5 space-y-3">
                 <h3 className="text-sm font-semibold">Sprint Timeline &amp; Estimate Utilization</h3>
-                {tasks.map((t: any) => {
+                {tasks.map((t) => {
                   const pct = Math.min(100, Math.round((t.loggedMinutes / Math.max(1, t.estimatedMinutes)) * 100));
                   return (
                     <div key={t.id} className="space-y-1 text-xs">
@@ -230,7 +233,7 @@ export default function RndModulePage() {
             <Card className="p-5 space-y-3">
               <h3 className="text-sm font-semibold">Engineer Workload View</h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-                {(wsQuery.data?.workload ?? []).map((w: any) => (
+                {(wsQuery.data?.workload ?? []).map((w) => (
                   <div key={w.userId} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                     <div className="font-semibold">{w.fullName}</div>
                     <div className="text-slate-500 mt-1">

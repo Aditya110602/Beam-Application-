@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { API_BASE } from '@/lib/auth-context';
+import { friendlyResponseError, friendlyThrownError } from '@/lib/errors';
 
 function ResetForm() {
   const params = useSearchParams();
@@ -26,17 +27,20 @@ function ResetForm() {
 
   const onSubmit = async (values: ResetPasswordInput) => {
     setErrorMsg(null);
-    const res = await fetch(`${API_BASE}/auth/reset-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setErrorMsg(body.message ?? 'Password reset failed');
-      return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+      if (!res.ok) {
+        setErrorMsg(await friendlyResponseError(res, 'We could not reset your password.'));
+        return;
+      }
+      setDone(true);
+    } catch (error) {
+      setErrorMsg(friendlyThrownError(error, 'We could not reset your password.'));
     }
-    setDone(true);
   };
 
   if (done) {

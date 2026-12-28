@@ -28,7 +28,7 @@ export class TimeLogsService {
   }
 
   async listScopedTimeLogs(actor: AuthActor) {
-    const scope = this.policyService.assertPermission(actor, PERMISSIONS.TIME_LOG);
+    this.policyService.assertPermission(actor, PERMISSIONS.TIME_LOG);
     const canApprove = this.policyService.hasPermission(actor, PERMISSIONS.TIME_APPROVE);
 
     let userIds: string[] | undefined = [actor.id];
@@ -47,8 +47,6 @@ export class TimeLogsService {
         userIds = [actor.id, ...subs];
       }
     }
-    void scope;
-
     return this.prisma.timeLog.findMany({
       where: {
         deletedAt: null,

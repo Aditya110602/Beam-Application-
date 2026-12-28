@@ -30,6 +30,7 @@ interface ActiveTimer {
   startedAt: string;
   task: { id: string; title: string; status: TaskStatus };
 }
+const EMPTY_TASKS: TaskRecord[] = [];
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
   CREATED: 'Created',
@@ -70,7 +71,7 @@ export function TasksWorkspace() {
   const [priority, setPriority] = useState<TaskRecord['priority']>('MEDIUM');
   const [estimate, setEstimate] = useState(60);
   const [deadline, setDeadline] = useState('');
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -135,7 +136,7 @@ export function TasksWorkspace() {
     onSuccess: refresh,
   });
 
-  const tasks = tasksQuery.data ?? [];
+  const tasks = tasksQuery.data ?? EMPTY_TASKS;
   const visibleTasks = useMemo(
     () =>
       tasks.filter((task) => {
@@ -192,7 +193,9 @@ export function TasksWorkspace() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="font-mono text-lg tabular-nums">{formatDuration(Math.floor((now - new Date(active.startedAt).getTime()) / 1000))}</span>
+              <span className="font-mono text-lg tabular-nums">
+                {formatDuration(now === null ? 0 : Math.floor((now - new Date(active.startedAt).getTime()) / 1000))}
+              </span>
               <button
                 type="button"
                 onClick={() => stopTimer.mutate(active.id)}

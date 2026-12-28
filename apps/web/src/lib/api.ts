@@ -1,3 +1,5 @@
+import { friendlyResponseError, friendlyThrownError } from './errors';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
 export interface LoginResponse {
@@ -29,15 +31,19 @@ export async function apiLogin(payload: {
   password: string;
   totpCode?: string;
 }): Promise<LoginResponse> {
-  const res = await fetch(`${API_BASE}/auth/login`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    throw new Error(friendlyThrownError(error, 'Unable to sign in. Please try again.'));
+  }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
     if (res.status === 429) {
       const retryAfterHeader = Number(res.headers.get('retry-after'));
       const retryAfterSeconds =
@@ -46,7 +52,7 @@ export async function apiLogin(payload: {
           : 60;
       throw new LoginRateLimitError(retryAfterSeconds);
     }
-    throw new Error(err.message ?? 'Login failed');
+    throw new Error(await friendlyResponseError(res, 'Unable to sign in. Please try again.'));
   }
 
   return res.json();

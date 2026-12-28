@@ -6,6 +6,7 @@ import { CalendarCheck, Check, GitBranch, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { HrOverview } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 export default function HrModulePage() {
@@ -21,7 +22,7 @@ export default function HrModulePage() {
 
   const hrQuery = useQuery({
     queryKey: ['hr-overview'],
-    queryFn: () => apiFetch<any>('/hr/overview'),
+    queryFn: () => apiFetch<HrOverview>('/hr/overview'),
     enabled: Boolean(user),
   });
 
@@ -100,7 +101,7 @@ export default function HrModulePage() {
               </button>
             </div>
             <div className="space-y-1.5 text-xs pt-2">
-              {(hrQuery.data?.attendance ?? []).slice(0, 6).map((a: any) => (
+              {(hrQuery.data?.attendance ?? []).slice(0, 6).map((a) => (
                 <div key={a.id} className="flex justify-between border-b border-slate-100 py-1 dark:border-slate-800">
                   <span>{a.user?.fullName}</span>
                   <span className="text-slate-500">
@@ -161,7 +162,7 @@ export default function HrModulePage() {
             <Card className="p-5 space-y-3">
               <h2 className="text-sm font-semibold">Leave Requests</h2>
               <div className="space-y-2 text-xs">
-                {(hrQuery.data?.leaveRequests ?? []).map((lr: any) => (
+                {(hrQuery.data?.leaveRequests ?? []).map((lr) => (
                   <div
                     key={lr.id}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-800"
@@ -211,7 +212,7 @@ export default function HrModulePage() {
                   <Users className="h-4 w-4 text-brand-600" /> Employee Directory
                 </h2>
                 <div className="space-y-1.5 text-xs max-h-72 overflow-y-auto">
-                  {(hrQuery.data?.directory ?? []).map((emp: any) => (
+                  {(hrQuery.data?.directory ?? []).map((emp) => (
                     <div key={emp.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <div>
                         <div className="font-medium">{emp.fullName}</div>
@@ -230,7 +231,7 @@ export default function HrModulePage() {
                   <GitBranch className="h-4 w-4 text-brand-600" /> Active Org Reporting Chart
                 </h2>
                 <div className="space-y-1.5 text-xs max-h-72 overflow-y-auto">
-                  {(hrQuery.data?.reportingLines ?? []).map((rl: any) => (
+                  {(hrQuery.data?.reportingLines ?? []).map((rl) => (
                     <div key={rl.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span className="font-medium">{rl.subordinate.fullName}</span>
                       <span className="text-slate-500">reports to → {rl.manager.fullName}</span>

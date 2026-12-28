@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PERMISSIONS } from '@orgflow/shared';
-import { ArrowLeft, Building2, CalendarDays, Check, ClipboardCheck, Clock3, Search, Users, X } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarDays, Check, ClipboardCheck, Search, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { FormEvent, useMemo, useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
@@ -10,6 +10,7 @@ import { Badge, Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/p
 import { useAuth } from '@/lib/auth-context';
 
 type HrTab = 'overview' | 'directory' | 'org' | 'attendance' | 'leave' | 'reviews';
+const EMPTY_EMPLOYEES: Employee[] = [];
 interface Employee {
   id: string;
   email: string;
@@ -137,7 +138,7 @@ export function HrWorkspace() {
     onSuccess: refreshHr,
   });
 
-  const employees = employeesQuery.data ?? [];
+  const employees = employeesQuery.data ?? EMPTY_EMPLOYEES;
   const visibleEmployees = useMemo(() => {
     const needle = search.toLowerCase();
     return employees.filter((employee) =>

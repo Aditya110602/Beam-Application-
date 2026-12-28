@@ -5,6 +5,7 @@ import { Package, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { OperationsOverview } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 export default function OperationsModulePage() {
@@ -14,7 +15,7 @@ export default function OperationsModulePage() {
 
   const opsQuery = useQuery({
     queryKey: ['ops-overview'],
-    queryFn: () => apiFetch<any>('/operations/overview'),
+    queryFn: () => apiFetch<OperationsOverview>('/operations/overview'),
     enabled: Boolean(user),
   });
 
@@ -77,7 +78,7 @@ export default function OperationsModulePage() {
                   </button>
                 </div>
                 <div className="space-y-1.5 text-xs">
-                  {(opsQuery.data.inventoryItems ?? []).map((inv: any) => (
+                  {(opsQuery.data.inventoryItems ?? []).map((inv) => (
                     <div key={inv.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span>
                         <strong>{inv.sku}</strong> · {inv.name}
@@ -95,7 +96,7 @@ export default function OperationsModulePage() {
                   <Truck className="h-4 w-4 text-brand-600" /> Vendors &amp; Purchase Orders
                 </h2>
                 <div className="space-y-1.5 text-xs">
-                  {(opsQuery.data.purchaseOrders ?? []).map((po: any) => (
+                  {(opsQuery.data.purchaseOrders ?? []).map((po) => (
                     <div key={po.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span>
                         <strong>{po.poNumber}</strong> · {po.vendor?.name}

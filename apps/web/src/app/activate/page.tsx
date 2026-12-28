@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { API_BASE } from '@/lib/auth-context';
+import { friendlyResponseError, friendlyThrownError } from '@/lib/errors';
 
 function ActivateForm() {
   const searchParams = useSearchParams();
@@ -26,17 +27,20 @@ function ActivateForm() {
 
   const onSubmit = async (values: ActivateAccountInput) => {
     setErrorMsg(null);
-    const res = await fetch(`${API_BASE}/auth/activate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setErrorMsg(body.message ?? 'Activation failed');
-      return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/activate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+      if (!res.ok) {
+        setErrorMsg(await friendlyResponseError(res, 'We could not activate your account.'));
+        return;
+      }
+      setDone(true);
+    } catch (error) {
+      setErrorMsg(friendlyThrownError(error, 'We could not activate your account.'));
     }
-    setDone(true);
   };
 
   if (done) {

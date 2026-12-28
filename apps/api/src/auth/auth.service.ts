@@ -323,10 +323,14 @@ export class AuthService {
       });
     }
 
+    const devTotpBypass =
+      this.configService.get<string>('NODE_ENV') === 'development' &&
+      this.configService.get<boolean>('DEV_TOTP_BYPASS') === true;
     const requiresTotp =
-      user.totpEnabled ||
-      user.primaryRole.requires2fa ||
-      MANDATORY_2FA_ROLE_CODES.has(user.primaryRole.code);
+      !devTotpBypass &&
+      (user.totpEnabled ||
+        user.primaryRole.requires2fa ||
+        MANDATORY_2FA_ROLE_CODES.has(user.primaryRole.code));
     if (requiresTotp) {
       let encryptedSecret = user.totpSecretEncrypted;
       if (!encryptedSecret) {

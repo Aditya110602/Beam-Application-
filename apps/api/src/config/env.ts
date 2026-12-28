@@ -6,6 +6,10 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === 'true'),
+  DEV_TOTP_BYPASS: z
+    .string()
+    .optional()
+    .transform((value) => value === 'true'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   BIND_ADDRESS: z.enum(['127.0.0.1', '0.0.0.0']).default('127.0.0.1'),
   WEB_URL: z.string().url().default('http://localhost:3000'),

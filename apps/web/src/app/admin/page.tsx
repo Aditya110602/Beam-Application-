@@ -14,9 +14,22 @@ import {
   Shield,
   Users,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type {
+  AdminUserSummary,
+  AuditLogSummary,
+  DepartmentSummary,
+  DesignationSummary,
+  EmailLogSummary,
+  FeatureFlagSummary,
+  OdooStatusSummary,
+  PermissionSummary,
+  RoleSummary,
+  SmtpSettingsSummary,
+  SystemHealthSummary,
+} from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 type AdminTab = 'users' | 'org' | 'roles' | 'smtp' | 'integrations' | 'audit' | 'health';
@@ -60,27 +73,27 @@ export default function AdminPage() {
   // Shared Queries
   const usersQuery = useQuery({
     queryKey: ['admin-users'],
-    queryFn: () => apiFetch<any[]>('/org/users'),
+    queryFn: () => apiFetch<AdminUserSummary[]>('/org/users'),
     enabled: Boolean(user && grants[PERMISSIONS.USER_VIEW]),
   });
   const deptsQuery = useQuery({
     queryKey: ['admin-depts'],
-    queryFn: () => apiFetch<any[]>('/org/departments'),
+    queryFn: () => apiFetch<DepartmentSummary[]>('/org/departments'),
     enabled: Boolean(user),
   });
   const desQuery = useQuery({
     queryKey: ['admin-designations'],
-    queryFn: () => apiFetch<any[]>('/org/designations'),
+    queryFn: () => apiFetch<DesignationSummary[]>('/org/designations'),
     enabled: Boolean(user),
   });
   const rolesQuery = useQuery({
     queryKey: ['admin-roles'],
-    queryFn: () => apiFetch<any[]>('/admin/roles'),
+    queryFn: () => apiFetch<RoleSummary[]>('/admin/roles'),
     enabled: Boolean(user && (grants[PERMISSIONS.USER_VIEW] || grants[PERMISSIONS.ROLE_MANAGE])),
   });
   const assignableRolesQuery = useQuery({
     queryKey: ['assignable-user-roles'],
-    queryFn: () => apiFetch<any[]>('/users/roles'),
+    queryFn: () => apiFetch<RoleSummary[]>('/users/roles'),
     enabled: Boolean(user && grants[PERMISSIONS.USER_CREATE]),
   });
 
@@ -163,14 +176,14 @@ export default function AdminPage() {
   // Roles Matrix State
   const permsQuery = useQuery({
     queryKey: ['admin-permissions'],
-    queryFn: () => apiFetch<any[]>('/admin/permissions'),
+    queryFn: () => apiFetch<PermissionSummary[]>('/admin/permissions'),
     enabled: activeTab === 'roles' && Boolean(grants[PERMISSIONS.ROLE_MANAGE]),
   });
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
   const [draftGrants, setDraftGrants] = useState<Record<string, AccessScope | ''>>({});
 
   const selectedRole = (rolesQuery.data ?? []).find((r) => r.id === selectedRoleId);
-  const selectRole = (role: any) => {
+  const selectRole = (role: RoleSummary) => {
     setSelectedRoleId(role.id);
     const map: Record<string, AccessScope | ''> = {};
     for (const rp of role.rolePermissions ?? []) {
@@ -199,53 +212,50 @@ export default function AdminPage() {
   // SMTP State
   const smtpQuery = useQuery({
     queryKey: ['admin-smtp'],
-    queryFn: () => apiFetch<any>('/admin/smtp'),
+    queryFn: () => apiFetch<SmtpSettingsSummary>('/admin/smtp'),
     enabled: activeTab === 'smtp' && Boolean(grants[PERMISSIONS.SMTP_MANAGE]),
   });
   const emailLogsQuery = useQuery({
     queryKey: ['admin-email-logs'],
-    queryFn: () => apiFetch<any[]>('/admin/email-logs'),
+    queryFn: () => apiFetch<EmailLogSummary[]>('/admin/email-logs'),
     enabled: activeTab === 'smtp' && Boolean(grants[PERMISSIONS.SMTP_MANAGE]),
   });
-  const [smtpForm, setSmtpForm] = useState({
-    provider: 'gmail',
-    host: 'smtp.gmail.com',
-    port: '465',
-    secure: true,
-    username: 'beamopticsdeveloper@gmail.com',
-    password: '',
-    fromAddress: 'BeamOptics Security <beamopticsdeveloper@gmail.com>',
-  });
+  const [smtpDraft, setSmtpDraft] = useState<Partial<{
+    provider: keyof typeof SMTP_PRESETS;
+    host: string;
+    port: string;
+    secure: boolean;
+    username: string;
+    password: string;
+    fromAddress: string;
+  }>>({});
+  const smtpForm = {
+    provider: smtpDraft.provider ?? (smtpQuery.data?.provider as keyof typeof SMTP_PRESETS | undefined) ?? 'custom',
+    host: smtpDraft.host ?? smtpQuery.data?.host ?? '',
+    port: smtpDraft.port ?? String(smtpQuery.data?.port ?? 587),
+    secure: smtpDraft.secure ?? smtpQuery.data?.secure ?? false,
+    username: smtpDraft.username ?? smtpQuery.data?.username ?? '',
+    password: smtpDraft.password ?? '',
+    fromAddress: smtpDraft.fromAddress ?? smtpQuery.data?.fromAddress ?? '',
+  };
   const [testRecipient, setTestRecipient] = useState('');
-
-  useEffect(() => {
-    if (!smtpQuery.data) return;
-    setSmtpForm((current) => ({
-      ...current,
-      provider: smtpQuery.data.provider ?? current.provider,
-      host: smtpQuery.data.host ?? current.host,
-      port: String(smtpQuery.data.port ?? current.port),
-      secure: Boolean(smtpQuery.data.secure),
-      username: smtpQuery.data.username ?? current.username,
-      fromAddress: smtpQuery.data.fromAddress ?? current.fromAddress,
-    }));
-  }, [smtpQuery.data]);
 
   const saveSmtpMut = useMutation({
     mutationFn: () =>
       apiFetch('/admin/smtp', {
         method: 'PUT',
         body: JSON.stringify({
-          host: smtpForm.host || smtpQuery.data?.host || 'localhost',
-          port: Number(smtpForm.port || smtpQuery.data?.port || 1025),
+          host: smtpForm.host || 'localhost',
+          port: Number(smtpForm.port || 1025),
           secure: smtpForm.secure,
           username: smtpForm.username || null,
           password: smtpForm.password || null,
-          fromAddress: smtpForm.fromAddress || smtpQuery.data?.fromAddress,
+          fromAddress: smtpForm.fromAddress || 'OrgFlow Security <no-reply@orgflow.local>',
         }),
       }),
     onSuccess: () => {
       setBanner({ type: 'ok', text: 'SMTP settings encrypted and saved.' });
+      setSmtpDraft({});
       queryClient.invalidateQueries({ queryKey: ['admin-smtp'] });
     },
     onError: (e: Error) => setBanner({ type: 'err', text: e.message }),
@@ -274,7 +284,7 @@ export default function AdminPage() {
   const auditQuery = useQuery({
     queryKey: ['admin-audit', auditFilter],
     queryFn: () =>
-      apiFetch<any[]>(
+      apiFetch<AuditLogSummary[]>(
         `/audit-logs${auditFilter ? `?action=${encodeURIComponent(auditFilter)}` : ''}`,
       ),
     enabled: activeTab === 'audit' && Boolean(grants[PERMISSIONS.AUDIT_VIEW]),
@@ -283,12 +293,12 @@ export default function AdminPage() {
   // Health & Feature Flags
   const healthQuery = useQuery({
     queryKey: ['admin-health'],
-    queryFn: () => apiFetch<any>('/admin/health'),
+    queryFn: () => apiFetch<SystemHealthSummary>('/admin/health'),
     enabled: activeTab === 'health' && Boolean(grants[PERMISSIONS.SYSTEM_HEALTH_VIEW]),
   });
   const flagsQuery = useQuery({
     queryKey: ['feature-flags'],
-    queryFn: () => apiFetch<any[]>('/admin/feature-flags'),
+    queryFn: () => apiFetch<FeatureFlagSummary[]>('/admin/feature-flags'),
     enabled: activeTab === 'health',
   });
   const toggleFlagMut = useMutation({
@@ -302,15 +312,15 @@ export default function AdminPage() {
   });
   const odooStatusQuery = useQuery({
     queryKey: ['admin-odoo-integration'],
-    queryFn: () => apiFetch<any>('/admin/integrations/odoo'),
+    queryFn: () => apiFetch<OdooStatusSummary>('/admin/integrations/odoo'),
     enabled: activeTab === 'integrations' && Boolean(grants[PERMISSIONS.SYSTEM_HEALTH_VIEW]),
   });
   const odooTestMut = useMutation({
-    mutationFn: () => apiFetch<any>('/admin/integrations/odoo/test', { method: 'POST' }),
+    mutationFn: () => apiFetch<OdooStatusSummary & { authenticated: boolean }>('/admin/integrations/odoo/test', { method: 'POST' }),
     onSuccess: (result) => {
       setBanner({
         type: result.authenticated ? 'ok' : 'err',
-        text: result.message,
+        text: result.message ?? (result.authenticated ? 'Connection confirmed.' : 'Connection failed.'),
       });
       queryClient.invalidateQueries({ queryKey: ['admin-odoo-integration'] });
     },
@@ -721,10 +731,10 @@ export default function AdminPage() {
                     onChange={(e) => {
                       const provider = e.target.value as keyof typeof SMTP_PRESETS;
                       const preset = SMTP_PRESETS[provider];
-                      setSmtpForm((current) => ({
+                      setSmtpDraft((current) => ({
                         ...current,
                         provider,
-                        host: preset.host || current.host,
+                        host: preset.host || smtpForm.host,
                         port: preset.port,
                         secure: preset.secure,
                       }));
@@ -741,40 +751,40 @@ export default function AdminPage() {
                   <input
                     placeholder={smtpQuery.data?.host ?? 'SMTP Host'}
                     value={smtpForm.host}
-                    onChange={(e) => setSmtpForm((s) => ({ ...s, host: e.target.value }))}
+                    onChange={(e) => setSmtpDraft((s) => ({ ...s, host: e.target.value }))}
                     className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                   />
                   <input
                     placeholder={String(smtpQuery.data?.port ?? 1025)}
                     value={smtpForm.port}
-                    onChange={(e) => setSmtpForm((s) => ({ ...s, port: e.target.value }))}
+                    onChange={(e) => setSmtpDraft((s) => ({ ...s, port: e.target.value }))}
                     className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                   />
                   <input
                     placeholder="Username (optional)"
                     value={smtpForm.username}
-                    onChange={(e) => setSmtpForm((s) => ({ ...s, username: e.target.value }))}
+                    onChange={(e) => setSmtpDraft((s) => ({ ...s, username: e.target.value }))}
                     className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                   />
                   <input
                     type="password"
                     placeholder="App password / SMTP password"
                     value={smtpForm.password}
-                    onChange={(e) => setSmtpForm((s) => ({ ...s, password: e.target.value }))}
+                    onChange={(e) => setSmtpDraft((s) => ({ ...s, password: e.target.value }))}
                     className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                   />
                 </div>
                 <input
                   placeholder="From address"
                   value={smtpForm.fromAddress}
-                  onChange={(e) => setSmtpForm((s) => ({ ...s, fromAddress: e.target.value }))}
+                  onChange={(e) => setSmtpDraft((s) => ({ ...s, fromAddress: e.target.value }))}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                 />
                 <label className="flex items-center gap-2 text-xs">
                   <input
                     type="checkbox"
                     checked={smtpForm.secure}
-                    onChange={(e) => setSmtpForm((s) => ({ ...s, secure: e.target.checked }))}
+                    onChange={(e) => setSmtpDraft((s) => ({ ...s, secure: e.target.checked }))}
                   />
                   Use implicit TLS (port 465)
                 </label>

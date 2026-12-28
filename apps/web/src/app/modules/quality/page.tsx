@@ -5,6 +5,7 @@ import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { QualityOverview } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 export default function QualityModulePage() {
@@ -20,7 +21,7 @@ export default function QualityModulePage() {
 
   const qcQuery = useQuery({
     queryKey: ['qc-overview'],
-    queryFn: () => apiFetch<any>('/quality/overview'),
+    queryFn: () => apiFetch<QualityOverview>('/quality/overview'),
     enabled: Boolean(user),
   });
 
@@ -90,7 +91,7 @@ export default function QualityModulePage() {
                   onChange={(e) => setForm((s) => ({ ...s, productionLineId: e.target.value }))}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                 >
-                  {(qcQuery.data.lines ?? []).map((l: any) => (
+                  {(qcQuery.data.lines ?? []).map((l) => (
                     <option key={l.id} value={l.id}>
                       {l.name}
                     </option>
@@ -131,7 +132,7 @@ export default function QualityModulePage() {
 
             <Card className="p-5 space-y-2 text-xs">
               <h2 className="text-sm font-semibold mb-2">Recent Inspections &amp; Defects</h2>
-              {(qcQuery.data.inspections ?? []).map((ins: any) => (
+              {(qcQuery.data.inspections ?? []).map((ins) => (
                 <div key={ins.id} className="flex justify-between border-b border-slate-100 py-2 dark:border-slate-800">
                   <span>
                     <strong>{ins.batchCode}</strong> · {ins.productionLine?.name} (Sample {ins.sampleSize})

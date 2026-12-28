@@ -6,6 +6,7 @@ import { Check, Landmark, Lock, X } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { AccountsOverview } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 
 export default function AccountsModulePage() {
@@ -13,11 +14,11 @@ export default function AccountsModulePage() {
   const queryClient = useQueryClient();
   const [inv, setInv] = useState({ invoiceNumber: '', customerName: '', amount: '' });
   const [exp, setExp] = useState({ category: 'Supplies', description: '', amount: '' });
-  const [pay, setPay] = useState({ periodLabel: '2026-12', totalAmount: '', employeeCount: '12' });
+  const [pay, setPay] = useState({ periodLabel: '', totalAmount: '', employeeCount: '' });
 
   const accQuery = useQuery({
     queryKey: ['accounts-overview'],
-    queryFn: () => apiFetch<any>('/accounts/overview'),
+    queryFn: () => apiFetch<AccountsOverview>('/accounts/overview'),
     enabled: Boolean(user),
   });
 
@@ -85,7 +86,7 @@ export default function AccountsModulePage() {
       });
     },
     onSuccess: () => {
-      setPay({ periodLabel: '2026-12', totalAmount: '', employeeCount: '12' });
+      setPay({ periodLabel: '', totalAmount: '', employeeCount: '' });
       queryClient.invalidateQueries({ queryKey: ['accounts-overview'] });
     },
   });
@@ -156,7 +157,7 @@ export default function AccountsModulePage() {
                   </div>
                 )}
                 <div className="space-y-1.5 text-xs">
-                  {(accQuery.data.invoices ?? []).map((i: any) => (
+                  {(accQuery.data.invoices ?? []).map((i) => (
                     <div key={i.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span>
                         <strong>{i.invoiceNumber}</strong> · {i.customerName}
@@ -202,7 +203,7 @@ export default function AccountsModulePage() {
                   </div>
                 )}
                 <div className="space-y-1.5 text-xs">
-                  {(accQuery.data.expenses ?? []).map((e: any) => (
+                  {(accQuery.data.expenses ?? []).map((e) => (
                     <div key={e.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span>
                         <strong>{e.category}</strong> · {e.description} (₹{Number(e.amount).toLocaleString()})
@@ -243,7 +244,7 @@ export default function AccountsModulePage() {
                 {user?.grants[PERMISSIONS.PAYROLL_PROCESS] && (
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                     <input
-                      placeholder="Period (2026-12)"
+                      placeholder="Period (e.g. 2026-12)"
                       value={pay.periodLabel}
                       onChange={(e) => setPay((s) => ({ ...s, periodLabel: e.target.value }))}
                       className="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
@@ -272,7 +273,7 @@ export default function AccountsModulePage() {
                   </div>
                 )}
                 <div className="space-y-1.5 text-xs">
-                  {(accQuery.data.payrollRuns ?? []).map((p: any) => (
+                  {(accQuery.data.payrollRuns ?? []).map((p) => (
                     <div key={p.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span>
                         <strong>{p.periodLabel}</strong> ({p.employeeCount} employees)

@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
+import type { CeoDepartmentEmployee, CeoOverview } from '@/lib/api-types';
 import { useAuth } from '@/lib/auth-context';
 import { getOdooUrl } from '@/lib/odoo';
 
@@ -24,14 +25,14 @@ export default function CeoDashboardPage() {
 
   const overviewQuery = useQuery({
     queryKey: ['ceo-overview', days],
-    queryFn: () => apiFetch<any>(`/ceo/overview?days=${days}`),
+    queryFn: () => apiFetch<CeoOverview>(`/ceo/overview?days=${days}`),
     enabled: Boolean(user),
     refetchInterval: 45_000,
   });
 
   const drilldownQuery = useQuery({
     queryKey: ['ceo-drilldown', selectedDeptId],
-    queryFn: () => apiFetch<any[]>(`/ceo/departments/${selectedDeptId}/drilldown`),
+    queryFn: () => apiFetch<CeoDepartmentEmployee[]>(`/ceo/departments/${selectedDeptId}/drilldown`),
     enabled: Boolean(user && selectedDeptId),
   });
 
@@ -129,7 +130,7 @@ export default function CeoDashboardPage() {
                 <h2 className="text-sm font-semibold flex items-center gap-2 text-amber-700 dark:text-amber-300">
                   <AlertTriangle className="h-4 w-4" /> Executive Alerts
                 </h2>
-                {data.alerts.map((al: any, idx: number) => (
+                {data.alerts.map((al, idx) => (
                   <div
                     key={idx}
                     className="flex items-center justify-between rounded-xl bg-amber-50 px-3 py-2 text-xs dark:bg-amber-950/30"
@@ -166,7 +167,7 @@ export default function CeoDashboardPage() {
               <Card className="p-5 space-y-3">
                 <h2 className="text-sm font-semibold">Department Comparison (Click to Drill Down)</h2>
                 <div className="space-y-2 text-xs">
-                  {data.deptComparison.map((d: any) => (
+                  {data.deptComparison.map((d) => (
                     <button
                       key={d.departmentId}
                       type="button"
@@ -208,7 +209,7 @@ export default function CeoDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {(drilldownQuery.data ?? []).map((emp: any) => {
+                      {(drilldownQuery.data ?? []).map((emp) => {
                         const snap = emp.performanceSnapshots?.[0];
                         return (
                           <tr key={emp.id}>

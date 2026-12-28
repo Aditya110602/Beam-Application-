@@ -2,6 +2,7 @@
 
 import { LAUNCHER_MODULES, type LauncherModuleDefinition } from '@orgflow/shared';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { friendlyResponseError, friendlyThrownError } from './errors';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 const DEV_AUTH_BYPASS = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === 'true';
@@ -90,6 +91,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    // Session restoration changes React state after its network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshAccessToken().finally(() => {
       if (mounted) setIsLoading(false);
     });
@@ -100,16 +103,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const apiFetch = useCallback(
     async <T = unknown>(path: string, init: RequestInit = {}): Promise<T> => {
-      const makeRequest = async (token: string | null) =>
-        fetch(`${API_BASE}${path}`, {
-          ...init,
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            ...(init.headers ?? {}),
-          },
-        });
+      const makeRequest = async (token: string | null) => {
+        try {
+          return await fetch(`${API_BASE}${path}`, {
+            ...init,
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              ...(init.headers ?? {}),
+            },
+          });
+        } catch (error) {
+          throw new Error(friendlyThrownError(error));
+        }
+      };
 
       let res = await makeRequest(tokenRef.current);
       if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
@@ -120,8 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? `Request failed (${res.status})`);
+        throw new Error(await friendlyResponseError(res));
       }
 
       if (res.status === 204) return undefined as T;

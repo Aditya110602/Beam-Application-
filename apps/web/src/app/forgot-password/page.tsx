@@ -7,9 +7,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { API_BASE } from '@/lib/auth-context';
+import { friendlyResponseError, friendlyThrownError } from '@/lib/errors';
 
 export default function ForgotPasswordPage() {
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -17,15 +19,24 @@ export default function ForgotPasswordPage() {
   } = useForm<ForgotPasswordInput>({ resolver: zodResolver(forgotPasswordSchema) });
 
   const onSubmit = async (values: ForgotPasswordInput) => {
-    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
-    });
-    const body = await res.json().catch(() => ({}));
-    setSubmittedMsg(
-      body.message ?? 'If an eligible account exists, a password reset email has been queued.',
-    );
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+      if (!res.ok) {
+        setErrorMsg(await friendlyResponseError(res, 'We could not request a password reset.'));
+        return;
+      }
+      const body = await res.json().catch(() => ({}));
+      setSubmittedMsg(
+        body.message ?? 'If an eligible account exists, a password reset email has been queued.',
+      );
+    } catch (error) {
+      setErrorMsg(friendlyThrownError(error, 'We could not request a password reset.'));
+    }
   };
 
   return (
@@ -52,6 +63,11 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {errorMsg && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                {errorMsg}
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium mb-1">Work Email</label>
               <input
