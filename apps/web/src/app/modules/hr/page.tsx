@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PERMISSIONS } from '@orgflow/shared';
 import { CalendarCheck, Check, GitBranch, Users, X } from 'lucide-react';
 import { useState } from 'react';
+import { OrganizationChart } from '@/components/hr/OrganizationChart';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge, Card, ErrorState, Skeleton } from '@/components/ui/primitives';
 import type { HrOverview } from '@/lib/api-types';
@@ -153,6 +154,8 @@ export default function HrModulePage() {
           </Card>
         </div>
 
+        <OrganizationChart />
+
         {hrQuery.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : hrQuery.error ? (
@@ -228,9 +231,13 @@ export default function HrModulePage() {
 
               <Card className="p-5 space-y-3">
                 <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <GitBranch className="h-4 w-4 text-brand-600" /> Active Org Reporting Chart
+                  <GitBranch className="h-4 w-4 text-brand-600" /> Linked reporting lines
                 </h2>
+                <p className="text-xs text-slate-500">Reporting relationships saved on employee accounts.</p>
                 <div className="space-y-1.5 text-xs max-h-72 overflow-y-auto">
+                  {(hrQuery.data?.reportingLines ?? []).length === 0 && (
+                    <p className="py-2 text-slate-500">No account reporting links are set.</p>
+                  )}
                   {(hrQuery.data?.reportingLines ?? []).map((rl) => (
                     <div key={rl.id} className="flex justify-between border-b border-slate-100 py-1.5 dark:border-slate-800">
                       <span className="font-medium">{rl.subordinate.fullName}</span>

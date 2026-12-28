@@ -334,7 +334,7 @@ async function main() {
 
   // 4. Designations
   const designationSpecs = [
-    { code: 'DES_CEO', title: 'Director & Chief Executive Officer', departmentId: execDept.id, level: 10 },
+    { code: 'DES_CEO', title: 'Director', departmentId: execDept.id, level: 10 },
     { code: 'DES_CTO', title: 'Director & Chief Technology Officer (Optics R&D)', departmentId: rndDept.id, level: 9 },
     { code: 'DES_RND_LEAD', title: 'Lead Photonics & Embedded Engineer', departmentId: rndDept.id, level: 6 },
     { code: 'DES_RND_ENG', title: 'Spectroscopy & Firmware Engineer', departmentId: rndDept.id, level: 4 },
@@ -364,7 +364,7 @@ async function main() {
   const userSpecs = [
     {
       email: 'ritesh@beamoptics.in',
-      fullName: 'Ritesh Rameshchandra Kothari (Director / CEO)',
+      fullName: 'Ritesh Rameshchandra Kothari',
       employeeCode: 'BO-0001',
       deptId: execDept.id,
       desCode: 'DES_CEO',
@@ -373,7 +373,7 @@ async function main() {
     },
     {
       email: 'ashutosh@beamoptics.in',
-      fullName: 'Aashutosh Ramshanker Sharma (Director / CTO)',
+      fullName: 'Aashutosh Ramshanker Sharma',
       employeeCode: 'BO-0002',
       deptId: rndDept.id,
       desCode: 'DES_CTO',
@@ -508,9 +508,31 @@ async function main() {
   }
 
   // 6. Reporting lines
-  const reportingEdges: Array<[string, string]> = [
-    ['ashutosh@beamoptics.in', 'ritesh@beamoptics.in'],
-  ];
+  const reportingEdges: Array<[string, string]> = [];
+
+  const desiredReportingEdges = new Set(
+    reportingEdges.map(([subordinateEmail, managerEmail]) => `${subordinateEmail}->${managerEmail}`),
+  );
+  const seedReportingLines = await prisma.reportingLine.findMany({
+    where: {
+      subordinateId: { in: retainedUserIds },
+      deletedAt: null,
+      validTo: null,
+    },
+    include: {
+      subordinate: { select: { email: true } },
+      manager: { select: { email: true } },
+    },
+  });
+  for (const line of seedReportingLines) {
+    const key = `${line.subordinate.email}->${line.manager.email}`;
+    if (!desiredReportingEdges.has(key)) {
+      await prisma.reportingLine.update({
+        where: { id: line.id },
+        data: { validTo: new Date() },
+      });
+    }
+  }
 
   for (const [subEmail, mgrEmail] of reportingEdges) {
     const subordinateId = userMap.get(subEmail)!;
