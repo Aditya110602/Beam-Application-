@@ -98,7 +98,7 @@ export default function LauncherPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {modules.map((mod) => (
-              <Link key={mod.id} href={mod.href} className="group block">
+              <Link key={mod.id} href={mod.href} prefetch={false} className="group block">
                 <Card className="h-full p-5 transition duration-150 hover:border-brand-500/60 hover:shadow-md">
                   <div className="flex items-start justify-between">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-700/20 dark:text-indigo-300">

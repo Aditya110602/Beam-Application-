@@ -68,33 +68,34 @@ export default function AdminPage() {
 
   const firstTab = availableTabs.find((t) => t.visible)?.id ?? 'users';
   const [activeTab, setActiveTab] = useState<AdminTab>(firstTab);
+  const [showInviteForm, setShowInviteForm] = useState(false);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Shared Queries
   const usersQuery = useQuery({
     queryKey: ['admin-users'],
     queryFn: () => apiFetch<AdminUserSummary[]>('/org/users'),
-    enabled: Boolean(user && grants[PERMISSIONS.USER_VIEW]),
+    enabled: Boolean(user && activeTab === 'users' && grants[PERMISSIONS.USER_VIEW]),
   });
   const deptsQuery = useQuery({
     queryKey: ['admin-depts'],
     queryFn: () => apiFetch<DepartmentSummary[]>('/org/departments'),
-    enabled: Boolean(user),
+    enabled: Boolean(user && (activeTab === 'org' || showInviteForm)),
   });
   const desQuery = useQuery({
     queryKey: ['admin-designations'],
     queryFn: () => apiFetch<DesignationSummary[]>('/org/designations'),
-    enabled: Boolean(user),
+    enabled: Boolean(user && (activeTab === 'org' || showInviteForm)),
   });
   const rolesQuery = useQuery({
     queryKey: ['admin-roles'],
     queryFn: () => apiFetch<RoleSummary[]>('/admin/roles'),
-    enabled: Boolean(user && (grants[PERMISSIONS.USER_VIEW] || grants[PERMISSIONS.ROLE_MANAGE])),
+    enabled: Boolean(user && activeTab === 'roles' && grants[PERMISSIONS.ROLE_MANAGE]),
   });
   const assignableRolesQuery = useQuery({
     queryKey: ['assignable-user-roles'],
     queryFn: () => apiFetch<RoleSummary[]>('/users/roles'),
-    enabled: Boolean(user && grants[PERMISSIONS.USER_CREATE]),
+    enabled: Boolean(user && showInviteForm && grants[PERMISSIONS.USER_CREATE]),
   });
 
   const deactivateMut = useMutation({
@@ -106,7 +107,6 @@ export default function AdminPage() {
     onError: (e: Error) => setBanner({ type: 'err', text: e.message }),
   });
 
-  const [showInviteForm, setShowInviteForm] = useState(false);
   const [newUser, setNewUser] = useState({
     fullName: '',
     email: '',

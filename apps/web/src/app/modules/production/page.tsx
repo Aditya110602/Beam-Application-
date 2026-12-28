@@ -24,7 +24,7 @@ const I18N = {
     logUnits: 'उत्पादन दर्ज करें',
     units: 'तैयार यूनिट',
     scrap: 'खराब यूनिट',
-    submit: 'सबमिट करें',
+    submit: 'जमा करें',
   },
   mr: {
     startWork: 'काम सुरू करा',
@@ -32,14 +32,15 @@ const I18N = {
     logUnits: 'उत्पादन नोंदवा',
     units: 'तयार युनिट्स',
     scrap: 'खराब युनिट्स',
-    submit: 'सबमिट करा',
+    submit: 'जमा करा',
   },
 };
 
 export default function ProductionModulePage() {
   const { user, apiFetch } = useAuth();
   const queryClient = useQueryClient();
-  const [mobileMode, setMobileMode] = useState(user?.primaryRoleCode === 'OPERATOR');
+  const [mobileModeOverride, setMobileModeOverride] = useState<boolean | null>(null);
+  const mobileMode = mobileModeOverride ?? (user?.primaryRoleCode === 'OPERATOR');
   const [lang, setLang] = useState<'en' | 'hi' | 'mr'>('en');
   const [units, setUnits] = useState('50');
   const [scrap, setScrap] = useState('0');
@@ -51,19 +52,20 @@ export default function ProductionModulePage() {
     queryKey: ['production-board'],
     queryFn: () => apiFetch<ProductionBoard>('/production/board'),
     enabled: Boolean(user),
-    refetchInterval: 30_000,
+    refetchInterval: mobileMode ? false : 30_000,
   });
 
   const tasksQuery = useQuery({
     queryKey: ['tasks'],
     queryFn: () => apiFetch<TaskSummary[]>('/tasks'),
-    enabled: Boolean(user),
+    enabled: Boolean(user && mobileMode),
   });
 
   const activeTimerQuery = useQuery({
     queryKey: ['active-timer'],
     queryFn: () => apiFetch<ActiveTimerSummary | null>('/time-logs/active'),
-    enabled: Boolean(user),
+    enabled: Boolean(user && mobileMode),
+    refetchInterval: mobileMode ? 30_000 : false,
   });
 
   const startMut = useMutation({
@@ -112,7 +114,7 @@ export default function ProductionModulePage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setMobileMode(false)}
+              onClick={() => setMobileModeOverride(false)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
                 !mobileMode
                   ? 'bg-brand-600 text-white'
@@ -123,7 +125,7 @@ export default function ProductionModulePage() {
             </button>
             <button
               type="button"
-              onClick={() => setMobileMode(true)}
+              onClick={() => setMobileModeOverride(true)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
                 mobileMode
                   ? 'bg-brand-600 text-white'
