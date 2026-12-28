@@ -8,21 +8,21 @@ export interface OrganizationPerson {
 // Source of truth: the org structure supplied by the BeamOptics team.
 export const ORGANIZATION_STRUCTURE: OrganizationPerson[] = [
   {
-    id: 'aashutosh-ramshanker-sharma',
-    fullName: 'Aashutosh Ramshanker Sharma',
-    children: [
-      { id: 'angel-dcosta', fullName: 'Angel Dcosta', children: [] },
-      { id: 'dyandev-nagare', fullName: 'Dyandev Nagare', children: [] },
-      { id: 'gavin-mendonza', fullName: 'Gavin Mendonza', children: [] },
-      { id: 'purvesh-konkar', fullName: 'Purvesh Konkar', children: [] },
-      { id: 'shubham-nayak', fullName: 'Shubham Nayak', children: [] },
-    ],
-  },
-  {
     id: 'ritesh-rameshchandra-kothari',
     fullName: 'Ritesh Rameshchandra Kothari',
-    title: 'Director',
+    title: 'CEO & Director',
     children: [
+      {
+        id: 'aashutosh-ramshanker-sharma',
+        fullName: 'Aashutosh Ramshanker Sharma',
+        children: [
+          { id: 'angel-dcosta', fullName: 'Angel Dcosta', children: [] },
+          { id: 'dyandev-nagare', fullName: 'Dyandev Nagare', children: [] },
+          { id: 'gavin-mendonza', fullName: 'Gavin Mendonza', children: [] },
+          { id: 'purvesh-konkar', fullName: 'Purvesh Konkar', children: [] },
+          { id: 'shubham-nayak', fullName: 'Shubham Nayak', children: [] },
+        ],
+      },
       { id: 'chaitali', fullName: 'Chaitali', children: [] },
       {
         id: 'mallikarjun-s-m',
