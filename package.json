@@ -18,7 +18,7 @@
     "test:cov": "npm run test:cov --workspace=@orgflow/api",
     "prisma:generate": "npm run prisma:generate --workspace=@orgflow/api",
     "prisma:migrate": "npm run prisma:migrate --workspace=@orgflow/api",
-    "prisma:seed": "npm run prisma:seed --workspace=@orgflow/api",
+    "org:bootstrap": "npm run build --workspace=@orgflow/shared && npm run org:bootstrap --workspace=@orgflow/api",
     "lint": "npm run lint --workspaces --if-present"
   },
   "engines": {

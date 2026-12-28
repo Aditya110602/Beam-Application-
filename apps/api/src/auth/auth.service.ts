@@ -113,28 +113,18 @@ export class AuthService {
   }
 
   async buildDevelopmentActor(): Promise<AuthActor> {
-    const developer = await this.prisma.user.findFirst({
+    const user = await this.prisma.user.findFirst({
       where: {
         deletedAt: null,
         status: UserStatus.ACTIVE,
-        primaryRole: { is: { code: SYSTEM_ROLE_CODES.DEVELOPER } },
+        primaryRole: { is: { code: SYSTEM_ROLE_CODES.CEO } },
       },
       select: { id: true },
     });
-    const user =
-      developer ??
-      (await this.prisma.user.findFirst({
-        where: {
-          deletedAt: null,
-          status: UserStatus.ACTIVE,
-          primaryRole: { is: { code: SYSTEM_ROLE_CODES.CEO } },
-        },
-        select: { id: true },
-      }));
 
     if (!user) {
       throw new ServiceUnavailableException(
-        'Local auth bypass needs an active developer or CEO account.',
+        'Local auth bypass needs an active CEO account. Run the organization bootstrap first.',
       );
     }
 

@@ -5,11 +5,11 @@
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
-    "start": "node --env-file=.env dist/src/main.js",
+    "start": "node --env-file-if-exists=.env dist/src/main.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "prisma:seed": "tsx --env-file=.env prisma/seed.ts",
+    "org:bootstrap": "node --env-file-if-exists=.env --import=tsx prisma/bootstrap.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage"

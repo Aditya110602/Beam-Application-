@@ -58,7 +58,6 @@ jobs:
           npx --workspace=@orgflow/api prisma validate
           npx --workspace=@orgflow/api prisma generate
           npx --workspace=@orgflow/api prisma migrate deploy
-          npm run prisma:seed
 
       - name: Build API
         run: npm run build --workspace=@orgflow/api

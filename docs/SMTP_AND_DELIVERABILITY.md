@@ -11,7 +11,7 @@ SMTP is configured in **Administration → SMTP & Email** or in the API environm
 | Microsoft 365 | `smtp.office365.com:587` (STARTTLS) | OAuth2 recommended; SMTP AUTH must be enabled for the mailbox |
 | MailHog | `localhost:1025` | None; development only |
 
-The account shown in the supplied screenshot is the sender address: `beamopticsdeveloper@gmail.com`. The Google account password is not used. For password mode, enable Google 2-Step Verification, create an App Password, and set `SMTP_PASS` to that app password. For OAuth2, set `SMTP_AUTH_MODE=oauth2` and provide the OAuth client ID, client secret, and refresh token in `apps/api/.env`.
+Use a verified company sender address. For Gmail password mode, enable Google 2-Step Verification, create an App Password, and set `SMTP_PASS` to that app password. For OAuth2, set `SMTP_AUTH_MODE=oauth2` and provide the OAuth client ID, client secret, and refresh token in the API environment.
 
 For Microsoft 365 OAuth2, also set `SMTP_OAUTH_ACCESS_URL` to `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token`. The Entra app and refresh token need SMTP.Send consent. Keep OAuth credentials out of `NEXT_PUBLIC_*` variables and source control.
 
@@ -20,9 +20,9 @@ Example Gmail environment:
 ```dotenv
 SMTP_PROVIDER=gmail
 SMTP_AUTH_MODE=password
-SMTP_USER=beamopticsdeveloper@gmail.com
+SMTP_USER=your-verified-sender@your-domain.tld
 SMTP_PASS=your-google-app-password
-SMTP_FROM="BeamOptics Security <beamopticsdeveloper@gmail.com>"
+SMTP_FROM="BeamOptics Security <your-verified-sender@your-domain.tld>"
 ```
 
 Set `SMTP_AUTH_MODE=none` for a local SMTP relay that does not require credentials. Use the SMTP test button from Admin before relying on password-reset or TOTP setup emails.

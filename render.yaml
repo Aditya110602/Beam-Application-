@@ -1,3 +1,4 @@
+# Existing preview deployment. Use render.org.yaml for a new production deployment.
 services:
   - type: web
     name: beamoptics-beam-app-trial-2026-web
@@ -21,12 +22,13 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
-    initialDeployHook: cd apps/api && npx tsx prisma/seed.ts
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: "4000"
+      - key: BIND_ADDRESS
+        value: 0.0.0.0
       - key: WEB_URL
         value: https://beamoptics-beam-app-trial-2026-web.onrender.com
       - key: CORS_ORIGINS
@@ -48,14 +50,6 @@ services:
         generateValue: true
       - key: APP_ENCRYPTION_KEY
         generateValue: true
-      - key: SEED_DEMO_PASSWORD
-        sync: false
-      - key: DEVELOPER_ACCOUNT_EMAIL
-        sync: false
-      - key: DEVELOPER_ACCOUNT_PASSWORD
-        sync: false
-      - key: DEVELOPER_ACCOUNT_PASSWORD_RESET_VERSION
-        sync: false
 
   - type: keyvalue
     name: beamoptics-beam-app-trial-2026-redis
