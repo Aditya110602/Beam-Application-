@@ -4,23 +4,12 @@ import { LAUNCHER_MODULES } from '@orgflow/shared';
 import { ArrowLeft, CalendarClock } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { HrWorkspace } from '@/components/modules/HrWorkspace';
-import { OperationalWorkspace } from '@/components/modules/OperationalWorkspace';
-import { TasksWorkspace } from '@/components/modules/TasksWorkspace';
 import { AppShell, ModuleIcon } from '@/components/shell/AppShell';
 import { Badge, Card } from '@/components/ui/primitives';
-
-const operationalSlugs = ['ceo-dashboard', 'rnd', 'production', 'quality', 'operations', 'accounts'] as const;
 
 export default function ModulePage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
-
-  if (slug === 'tasks') return <TasksWorkspace />;
-  if (slug === 'hr') return <HrWorkspace />;
-  if (operationalSlugs.includes(slug as (typeof operationalSlugs)[number])) {
-    return <OperationalWorkspace slug={slug as (typeof operationalSlugs)[number]} />;
-  }
 
   const mod = LAUNCHER_MODULES.find((item) => item.id === slug);
   return (
