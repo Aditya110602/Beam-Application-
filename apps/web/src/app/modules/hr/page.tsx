@@ -19,29 +19,31 @@ export default function HrModulePage() {
     endDate: new Date().toISOString().slice(0, 10),
     reason: '',
   });
-  const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const hrQuery = useQuery({
     queryKey: ['hr-overview'],
     queryFn: () => apiFetch<HrOverview>('/hr/overview'),
     enabled: Boolean(user),
+    staleTime: 30_000,
   });
 
   const checkInMut = useMutation({
     mutationFn: () => apiFetch('/hr/attendance/check-in', { method: 'POST' }),
     onSuccess: () => {
-      setMsg('Checked in (UTC).');
+      setNotice({ tone: 'success', text: 'Checked in successfully.' });
       queryClient.invalidateQueries({ queryKey: ['hr-overview'] });
     },
+    onError: (error: Error) => setNotice({ tone: 'error', text: error.message }),
   });
 
   const checkOutMut = useMutation({
     mutationFn: () => apiFetch('/hr/attendance/check-out', { method: 'POST' }),
     onSuccess: () => {
-      setMsg('Checked out (UTC).');
+      setNotice({ tone: 'success', text: 'Checked out successfully.' });
       queryClient.invalidateQueries({ queryKey: ['hr-overview'] });
     },
-    onError: (e: Error) => setMsg(e.message),
+    onError: (error: Error) => setNotice({ tone: 'error', text: error.message }),
   });
 
   const leaveMut = useMutation({
@@ -52,14 +54,15 @@ export default function HrModulePage() {
           leaveType: leave.leaveType,
           startDate: `${leave.startDate}T00:00:00.000Z`,
           endDate: `${leave.endDate}T23:59:59.000Z`,
-          reason: leave.reason,
+          reason: leave.reason.trim(),
         }),
       }),
     onSuccess: () => {
-      setMsg('Leave request submitted.');
+      setNotice({ tone: 'success', text: 'Leave request submitted.' });
       setLeave((s) => ({ ...s, reason: '' }));
       queryClient.invalidateQueries({ queryKey: ['hr-overview'] });
     },
+    onError: (error: Error) => setNotice({ tone: 'error', text: error.message }),
   });
 
   const reviewLeaveMut = useMutation({
@@ -68,15 +71,29 @@ export default function HrModulePage() {
         method: 'POST',
         body: JSON.stringify({ approved }),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['hr-overview'] }),
+    onSuccess: (_result, variables) => {
+      setNotice({
+        tone: 'success',
+        text: variables.approved ? 'Leave request approved.' : 'Leave request declined.',
+      });
+      queryClient.invalidateQueries({ queryKey: ['hr-overview'] });
+    },
+    onError: (error: Error) => setNotice({ tone: 'error', text: error.message }),
   });
 
   return (
     <AppShell title="Human Resources & Attendance">
       <div className="mx-auto max-w-6xl space-y-6">
-        {msg && (
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs text-indigo-900">
-            {msg}
+        {notice && (
+          <div
+            role={notice.tone === 'error' ? 'alert' : 'status'}
+            className={`rounded-xl border px-4 py-2 text-xs ${
+              notice.tone === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'
+                : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300'
+            }`}
+          >
+            {notice.text}
           </div>
         )}
 
@@ -85,20 +102,22 @@ export default function HrModulePage() {
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <CalendarCheck className="h-4 w-4 text-brand-600" /> Daily Attendance (UTC)
             </h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => checkInMut.mutate()}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-medium text-white"
+                disabled={checkInMut.isPending || checkOutMut.isPending}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
               >
-                Check In
+                {checkInMut.isPending ? 'Checking in...' : 'Check in'}
               </button>
               <button
                 type="button"
                 onClick={() => checkOutMut.mutate()}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-medium dark:border-slate-700"
+                disabled={checkOutMut.isPending || checkInMut.isPending}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-medium transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
               >
-                Check Out
+                {checkOutMut.isPending ? 'Checking out...' : 'Check out'}
               </button>
             </div>
             <div className="space-y-1.5 text-xs pt-2">
@@ -113,44 +132,80 @@ export default function HrModulePage() {
             </div>
           </Card>
 
-          <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold">Apply for Leave</h2>
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                value={leave.leaveType}
-                onChange={(e) => setLeave((s) => ({ ...s, leaveType: e.target.value }))}
-                className="rounded-xl border border-slate-300 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-              >
-                <option value="CASUAL">Casual</option>
-                <option value="SICK">Sick</option>
-                <option value="EARNED">Earned</option>
-              </select>
-              <input
-                type="date"
-                value={leave.startDate}
-                onChange={(e) => setLeave((s) => ({ ...s, startDate: e.target.value }))}
-                className="rounded-xl border border-slate-300 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-              />
-              <input
-                type="date"
-                value={leave.endDate}
-                onChange={(e) => setLeave((s) => ({ ...s, endDate: e.target.value }))}
-                className="rounded-xl border border-slate-300 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-              />
+          <Card className="space-y-3 p-5">
+            <div>
+              <h2 className="text-sm font-semibold">Apply for leave</h2>
+              <p className="mt-1 text-xs text-slate-500">Choose your dates and add a short reason.</p>
             </div>
-            <input
-              placeholder="Reason..."
-              value={leave.reason}
-              onChange={(e) => setLeave((s) => ({ ...s, reason: e.target.value }))}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-            />
-            <button
-              type="button"
-              onClick={() => leaveMut.mutate()}
-              className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-medium text-white"
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (leave.startDate > leave.endDate) {
+                  setNotice({ tone: 'error', text: 'The end date must be on or after the start date.' });
+                  return;
+                }
+                leaveMut.mutate();
+              }}
+              className="space-y-3"
             >
-              Submit Leave Request
-            </button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <label className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span>Leave type</span>
+                  <select
+                    value={leave.leaveType}
+                    onChange={(e) => setLeave((s) => ({ ...s, leaveType: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="CASUAL">Casual</option>
+                    <option value="SICK">Sick</option>
+                    <option value="EARNED">Earned</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span>Start date</span>
+                  <input
+                    type="date"
+                    value={leave.startDate}
+                    required
+                    onChange={(e) => setLeave((s) => ({
+                      ...s,
+                      startDate: e.target.value,
+                      endDate: s.endDate < e.target.value ? e.target.value : s.endDate,
+                    }))}
+                    className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span>End date</span>
+                  <input
+                    type="date"
+                    value={leave.endDate}
+                    min={leave.startDate}
+                    required
+                    onChange={(e) => setLeave((s) => ({ ...s, endDate: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+              </div>
+              <label className="block space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span>Reason</span>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Add a short reason for leave"
+                  value={leave.reason}
+                  onChange={(e) => setLeave((s) => ({ ...s, reason: e.target.value }))}
+                  className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={leaveMut.isPending || !leave.reason.trim()}
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-60"
+              >
+                {leaveMut.isPending ? 'Submitting...' : 'Submit leave request'}
+              </button>
+            </form>
           </Card>
         </div>
 
@@ -189,15 +244,19 @@ export default function HrModulePage() {
                         <>
                           <button
                             type="button"
+                            aria-label={`Approve leave request for ${lr.user?.fullName ?? 'employee'}`}
+                            disabled={reviewLeaveMut.isPending}
                             onClick={() => reviewLeaveMut.mutate({ id: lr.id, approved: true })}
-                            className="rounded-lg bg-emerald-600 p-1 text-white"
+                            className="rounded-lg bg-emerald-600 p-1 text-white disabled:opacity-50"
                           >
                             <Check className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
+                            aria-label={`Decline leave request for ${lr.user?.fullName ?? 'employee'}`}
+                            disabled={reviewLeaveMut.isPending}
                             onClick={() => reviewLeaveMut.mutate({ id: lr.id, approved: false })}
-                            className="rounded-lg bg-red-600 p-1 text-white"
+                            className="rounded-lg bg-red-600 p-1 text-white disabled:opacity-50"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>

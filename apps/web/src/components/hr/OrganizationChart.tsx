@@ -23,13 +23,15 @@ function PersonCard({
   person,
   depth,
   query,
+  expansionMode,
 }: {
   person: OrganizationPerson;
   depth: number;
   query: string;
+  expansionMode: 'expanded' | 'collapsed';
 }) {
   const isRoot = depth === 0;
-  const [manuallyExpanded, setManuallyExpanded] = useState(depth < 2);
+  const [manuallyExpanded, setManuallyExpanded] = useState(expansionMode === 'expanded');
   const matchingChildren = query
     ? person.children.filter((child) => includesMatch(child, query))
     : person.children;
@@ -99,7 +101,7 @@ function PersonCard({
           >
             {matchingChildren.map((child) => (
               <div key={child.id} className="relative flex min-w-0 justify-center px-1 before:absolute before:-top-7 before:left-1/2 before:h-7 before:border-l-2 before:border-slate-300 before:content-[''] dark:before:border-slate-700">
-                <PersonCard person={child} depth={depth + 1} query={query} />
+                <PersonCard person={child} depth={depth + 1} query={query} expansionMode={expansionMode} />
               </div>
             ))}
           </div>
@@ -111,6 +113,7 @@ function PersonCard({
 
 export function OrganizationChart() {
   const [search, setSearch] = useState('');
+  const [expansionMode, setExpansionMode] = useState<'expanded' | 'collapsed'>('expanded');
   const query = search.trim().toLowerCase();
   const roots = useMemo(
     () => ORGANIZATION_STRUCTURE.filter((person) => !query || includesMatch(person, query)),
@@ -134,17 +137,29 @@ export function OrganizationChart() {
             <Users className="h-3.5 w-3.5" /> {totalPeople} people across the reporting structure
           </p>
         </div>
-        <label className="relative block w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search names or titles"
-            aria-label="Search the organization chart"
-            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-950"
-          />
-        </label>
+        <div className="flex w-full gap-2 sm:max-w-lg">
+          <label className="relative block min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search names or titles"
+              aria-label="Search the organization chart"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-950"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setExpansionMode((mode) => (mode === 'expanded' ? 'collapsed' : 'expanded'))}
+            disabled={Boolean(query)}
+            title={query ? 'Clear search to change branch visibility' : undefined}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            {expansionMode === 'expanded' ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {expansionMode === 'expanded' ? 'Collapse all' : 'Expand all'}
+          </button>
+        </div>
       </div>
 
       {roots.length === 0 ? (
@@ -155,7 +170,13 @@ export function OrganizationChart() {
         <div className="overflow-x-auto bg-slate-50/70 px-4 py-8 dark:bg-slate-950/40 sm:px-6">
           <div className="mx-auto flex min-w-[320px] max-w-[1280px] flex-col items-center">
             {roots.map((person) => (
-              <PersonCard key={person.id} person={person} depth={0} query={query} />
+              <PersonCard
+                key={`${person.id}:${expansionMode}`}
+                person={person}
+                depth={0}
+                query={query}
+                expansionMode={expansionMode}
+              />
             ))}
           </div>
         </div>
