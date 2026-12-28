@@ -1,6 +1,40 @@
 import { friendlyResponseError, friendlyThrownError } from './errors';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+const API_WAKE_TIMEOUT_MS = 90_000;
+const API_WAKE_RETRY_DELAY_MS = 5_000;
+
+export async function waitForApiAvailability(): Promise<void> {
+  const deadline = Date.now() + API_WAKE_TIMEOUT_MS;
+
+  while (Date.now() < deadline) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+
+    try {
+      const response = await fetch(`${API_BASE}/health`, {
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: controller.signal,
+      });
+
+      if (response.ok) {
+        const health = (await response.json().catch(() => null)) as { status?: string } | null;
+        if (!health || health.status === 'ok') return;
+      } else if (response.status !== 429 && response.status < 500) {
+        return;
+      }
+    } catch {
+      // A sleeping host can reject or hold the request while its service starts.
+    } finally {
+      window.clearTimeout(timeout);
+    }
+
+    await new Promise((resolve) => window.setTimeout(resolve, API_WAKE_RETRY_DELAY_MS));
+  }
+
+  throw new Error('The application server is still starting. Wait about a minute, then try again.');
+}
 
 export interface LoginResponse {
   requiresTotp?: boolean;

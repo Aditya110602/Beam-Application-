@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { apiLogin, LoginRateLimitError } from '@/lib/api';
+import { apiLogin, LoginRateLimitError, waitForApiAvailability } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
 function getPostAuthPath(roleCode: string) {
@@ -22,6 +22,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
+  const [isWaking, setIsWaking] = useState(false);
 
   const {
     register,
@@ -56,6 +57,9 @@ export default function LoginPage() {
     }
 
     try {
+      setIsWaking(true);
+      await waitForApiAvailability();
+      setIsWaking(false);
       const res = await apiLogin(
         requiresTotpStep && !resendSetup ? values : { ...values, totpCode: undefined },
       );
@@ -82,6 +86,8 @@ export default function LoginPage() {
       } else {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
       }
+    } finally {
+      setIsWaking(false);
     }
   };
 
@@ -309,13 +315,24 @@ export default function LoginPage() {
                   </div>
                 )}
 
+                {isWaking && (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-indigo-100 bg-indigo-50 px-3.5 py-3 text-xs leading-5 text-indigo-800 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-200"
+                  >
+                    Connecting to the application server. It can take about a minute to start; keep this page open.
+                  </p>
+                )}
+
                 <button
                   type="submit"
                   disabled={isSubmitting || retryAfterSeconds > 0}
                   className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-lg shadow-brand-600/15 transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/20 disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  {isSubmitting
-                    ? 'Signing in...'
+                  {isWaking
+                    ? 'Starting server...'
+                    : isSubmitting
+                      ? 'Signing in...'
                     : retryAfterSeconds > 0
                       ? `Try again in ${retryAfterSeconds}s`
                       : requiresTotpSetup
