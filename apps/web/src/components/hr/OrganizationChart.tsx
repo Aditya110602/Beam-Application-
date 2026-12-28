@@ -21,108 +21,114 @@ function initials(fullName: string): string {
 
 function PersonCard({
   person,
-  depth,
-  query,
-  expansionMode,
+  isRoot = false,
+  expanded,
+  onToggle,
 }: {
   person: OrganizationPerson;
-  depth: number;
-  query: string;
-  expansionMode: 'expanded' | 'collapsed';
+  isRoot?: boolean;
+  expanded?: boolean;
+  onToggle?: () => void;
 }) {
-  const isRoot = depth === 0;
-  const [manuallyExpanded, setManuallyExpanded] = useState(expansionMode === 'expanded');
-  const matchingChildren = query
-    ? person.children.filter((child) => includesMatch(child, query))
-    : person.children;
-  const hasChildren = matchingChildren.length > 0;
-  const expanded = Boolean(query) || manuallyExpanded;
-  const avatarStyle = isRoot
-    ? 'bg-white/15 text-white ring-white/20'
-    : depth === 1
-      ? 'bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-400/15 dark:text-indigo-200 dark:ring-indigo-300/20'
-      : 'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700';
-
   return (
-    <div className="flex w-full flex-col items-center">
-      <article
-        className={`relative w-full max-w-[290px] overflow-hidden rounded-2xl border shadow-sm transition-shadow hover:shadow-md ${
-          isRoot
-            ? 'border-slate-800 bg-slate-900 text-white shadow-slate-900/10 dark:border-indigo-300/20 dark:bg-slate-900'
-            : 'border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
-        }`}
-      >
-        <div className={isRoot ? 'h-1 bg-gradient-to-r from-indigo-400 via-sky-300 to-teal-300' : 'h-1 bg-slate-100 dark:bg-slate-800'} />
-        <div className="flex items-start gap-3 px-4 py-4">
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold ring-1 ${avatarStyle}`}>
-            {initials(person.fullName)}
-          </div>
-          <div className="min-w-0 flex-1 pt-0.5">
-            {isRoot && (
-              <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-indigo-100">
-                <Crown className="h-3 w-3" /> Company leadership
-              </div>
-            )}
-            <h3 className={`text-sm font-semibold leading-snug ${isRoot ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>
-              {person.fullName}
-            </h3>
-            {person.title && (
-              <p className={`mt-1 text-xs font-medium ${isRoot ? 'text-slate-300' : 'text-indigo-700 dark:text-indigo-300'}`}>
-                {person.title}
-              </p>
-            )}
-          </div>
+    <article
+      className={`relative h-full w-full overflow-hidden rounded-2xl border shadow-sm transition-shadow hover:shadow-md ${
+        isRoot
+          ? 'border-slate-800 bg-slate-900 text-white shadow-slate-900/10 dark:border-indigo-300/20 dark:bg-slate-900'
+          : 'border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+      }`}
+    >
+      <div className={isRoot ? 'h-1 bg-gradient-to-r from-indigo-400 via-sky-300 to-teal-300' : 'h-1 bg-slate-100 dark:bg-slate-800'} />
+      <div className="flex min-h-[92px] items-start gap-3 px-4 py-4">
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold ring-1 ${
+            isRoot
+              ? 'bg-white/15 text-white ring-white/20'
+              : 'bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-400/15 dark:text-indigo-200 dark:ring-indigo-300/20'
+          }`}
+        >
+          {initials(person.fullName)}
         </div>
-        {person.children.length > 0 && !query && (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-label={`${expanded ? 'Hide' : 'Show'} ${person.children.length} direct reports for ${person.fullName}`}
-            onClick={() => setManuallyExpanded((value) => !value)}
-            className={`flex w-full items-center justify-center gap-2 border-t px-4 py-2.5 text-xs font-semibold transition ${
-              isRoot
-                ? 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10'
-                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-indigo-950/50'
-            }`}
-          >
-            {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            {person.children.length} direct {person.children.length === 1 ? 'report' : 'reports'}
-          </button>
-        )}
-      </article>
-
-      {hasChildren && expanded && (
-        <div className={`relative mt-7 w-full ${isRoot ? 'max-w-7xl' : 'max-w-5xl'}`}>
-          <span className="absolute -top-7 left-1/2 h-7 border-l-2 border-slate-300 dark:border-slate-700" />
-          <div
-            className={`relative grid grid-cols-1 items-start gap-x-4 gap-y-7 border-t-2 border-slate-300 pt-7 dark:border-slate-700 sm:grid-cols-2 ${
-              isRoot ? 'xl:grid-cols-4' : ''
-            }`}
-          >
-            {matchingChildren.map((child) => (
-              <div key={child.id} className="relative flex min-w-0 justify-center px-1 before:absolute before:-top-7 before:left-1/2 before:h-7 before:border-l-2 before:border-slate-300 before:content-[''] dark:before:border-slate-700">
-                <PersonCard person={child} depth={depth + 1} query={query} expansionMode={expansionMode} />
-              </div>
-            ))}
-          </div>
+        <div className="min-w-0 flex-1 pt-0.5">
+          {isRoot && (
+            <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-indigo-100">
+              <Crown className="h-3 w-3" /> Company leadership
+            </div>
+          )}
+          <h3 className={`text-sm font-semibold leading-snug ${isRoot ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>
+            {person.fullName}
+          </h3>
+          {person.title && (
+            <p className={`mt-1 text-xs font-medium ${isRoot ? 'text-slate-300' : 'text-indigo-700 dark:text-indigo-300'}`}>
+              {person.title}
+            </p>
+          )}
         </div>
+      </div>
+      {onToggle && person.children.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={Boolean(expanded)}
+          aria-label={`${expanded ? 'Hide' : 'Show'} ${person.children.length} direct reports for ${person.fullName}`}
+          onClick={onToggle}
+          className={`flex w-full items-center justify-center gap-2 border-t px-4 py-2.5 text-xs font-semibold transition ${
+            isRoot
+              ? 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10'
+              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-indigo-950/50'
+          }`}
+        >
+          {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {person.children.length} direct {person.children.length === 1 ? 'report' : 'reports'}
+        </button>
       )}
-    </div>
+    </article>
   );
 }
 
 export function OrganizationChart() {
   const [search, setSearch] = useState('');
-  const [expansionMode, setExpansionMode] = useState<'expanded' | 'collapsed'>('expanded');
+  const [showDirectReports, setShowDirectReports] = useState(true);
+  const root = ORGANIZATION_STRUCTURE[0];
+  const managerIds = root?.children.filter((person) => person.children.length > 0).map((person) => person.id) ?? [];
+  const [expandedManagerIds, setExpandedManagerIds] = useState<Set<string>>(() => new Set(managerIds));
   const query = search.trim().toLowerCase();
-  const roots = useMemo(
-    () => ORGANIZATION_STRUCTURE.filter((person) => !query || includesMatch(person, query)),
-    [query],
+
+  const visibleDirectReports = useMemo(
+    () => root?.children.filter((person) => !query || includesMatch(person, query)) ?? [],
+    [query, root],
   );
+  const rootMatches = Boolean(root && (!query || includesMatch(root, query)));
+  const visibleBranches = visibleDirectReports
+    .filter((person) => person.children.length > 0)
+    .map((person) => ({
+      person,
+      reports: person.children.filter((child) => !query || includesMatch(child, query)),
+    }))
+    .filter(({ person, reports }) => reports.length > 0 && (Boolean(query) || expandedManagerIds.has(person.id)));
   const totalPeople = useMemo(
     () => ORGANIZATION_STRUCTURE.reduce((total, person) => total + countPeople(person), 0),
     [],
   );
+  const allExpanded = showDirectReports && managerIds.every((id) => expandedManagerIds.has(id));
+
+  function toggleManager(id: string) {
+    setExpandedManagerIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    if (allExpanded) {
+      setShowDirectReports(false);
+      setExpandedManagerIds(new Set());
+      return;
+    }
+    setShowDirectReports(true);
+    setExpandedManagerIds(new Set(managerIds));
+  }
 
   return (
     <Card className="overflow-hidden border-slate-200 p-0 dark:border-slate-800">
@@ -151,33 +157,83 @@ export function OrganizationChart() {
           </label>
           <button
             type="button"
-            onClick={() => setExpansionMode((mode) => (mode === 'expanded' ? 'collapsed' : 'expanded'))}
+            onClick={toggleAll}
             disabled={Boolean(query)}
             title={query ? 'Clear search to change branch visibility' : undefined}
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {expansionMode === 'expanded' ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            {expansionMode === 'expanded' ? 'Collapse all' : 'Expand all'}
+            {allExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {allExpanded ? 'Collapse all' : 'Expand all'}
           </button>
         </div>
       </div>
 
-      {roots.length === 0 ? (
+      {!root || !rootMatches ? (
         <div className="m-5 rounded-xl border border-dashed border-slate-300 py-10 text-center text-sm text-slate-500 dark:border-slate-700">
           No one matches &quot;{search.trim()}&quot;.
         </div>
       ) : (
-        <div className="overflow-x-auto bg-slate-50/70 px-4 py-8 dark:bg-slate-950/40 sm:px-6">
-          <div className="mx-auto flex min-w-[320px] max-w-[1280px] flex-col items-center">
-            {roots.map((person) => (
+        <div className="bg-slate-50/70 px-4 py-8 dark:bg-slate-950/40 sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-col items-center">
+            <div className="w-full max-w-sm">
               <PersonCard
-                key={`${person.id}:${expansionMode}`}
-                person={person}
-                depth={0}
-                query={query}
-                expansionMode={expansionMode}
+                person={root}
+                isRoot
+                expanded={query ? visibleDirectReports.length > 0 : showDirectReports}
+                onToggle={query ? undefined : () => setShowDirectReports((value) => !value)}
               />
-            ))}
+            </div>
+
+            {visibleDirectReports.length > 0 && (query || showDirectReports) && (
+              <div className="relative mt-8 w-full">
+                <span className="absolute -top-8 left-1/2 h-8 border-l-2 border-slate-300 dark:border-slate-700" />
+                <div className="border-t-2 border-slate-300 pt-6 dark:border-slate-700">
+                  <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    Direct reports
+                  </p>
+                  <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {visibleDirectReports.map((person) => (
+                      <div key={person.id} className="flex min-w-0">
+                        <PersonCard
+                          person={person}
+                          expanded={expandedManagerIds.has(person.id)}
+                          onToggle={person.children.length > 0 && !query ? () => toggleManager(person.id) : undefined}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {visibleBranches.length > 0 && (
+              <div className="mt-7 grid w-full grid-cols-1 gap-4 xl:grid-cols-2">
+                {visibleBranches.map(({ person, reports }) => (
+                  <section
+                    key={person.id}
+                    aria-labelledby={`branch-${person.id}`}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+                      <div>
+                        <h3 id={`branch-${person.id}`} className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                          Direct reports to {person.fullName}
+                        </h3>
+                        {person.title && <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{person.title}</p>}
+                      </div>
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300">
+                        {reports.length} {reports.length === 1 ? 'person' : 'people'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2">
+                      {reports.map((report) => (
+                        <PersonCard key={report.id} person={report} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
